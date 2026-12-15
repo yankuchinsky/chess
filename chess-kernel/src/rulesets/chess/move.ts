@@ -8,6 +8,8 @@ import { EntityId } from '../../core/types';
  * never interprets these fields. Only `ChessRuleSet` reads/writes them.
  */
 export interface ChessMoveMetadata {
+  readonly [key: string]: unknown;
+
   readonly promotionType?: string;
   readonly isEnPassant?: boolean;
   readonly isCastling?: boolean;

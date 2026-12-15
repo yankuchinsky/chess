@@ -1,4 +1,4 @@
-import { PlayerId, PieceType } from '../core/types';
+import { PlayerId, PieceType } from '../../core/types';
 
 /**
  * Configuration object for `ChessRuleSet` — the seam that keeps the ruleset

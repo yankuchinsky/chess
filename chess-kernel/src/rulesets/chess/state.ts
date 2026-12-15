@@ -17,10 +17,12 @@ export interface ChessCastlingRights {
  * these fields and casts at the boundary via `readStateMeta()` below.
  */
 export interface ChessStateMetadata {
+  readonly [key: string]: unknown;
+
   /** Per-player castling availability (keyed by player id). */
   readonly castlingRights: Record<string, ChessCastlingRights>;
   /** Square behind a pawn that just made a double push, or null. */
-  readonly enPassantTarget?: Position | null;
+  readonly enPassantTarget: Position | null;
 }
 
 /**
