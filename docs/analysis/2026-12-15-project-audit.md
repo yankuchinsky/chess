@@ -4,6 +4,8 @@
 **Репозиторий:** `C:\Users\yk\projects\chess`  
 **Последний коммит:** `7b7d254` (19.10.2026, PR #17 «separating-moves-and-engine»)
 
+> Пути к файлам в отчёте указаны относительно корня репозитория. Документ перенесён в `docs/analysis/`.
+
 ---
 
 ## 1. Короткий вывод
@@ -325,7 +327,7 @@ Cannot find module '...\dist\core\types' imported from '...\dist\index.js'
 - Корневой `README.md` состоит из одного слова `Chess`.
 - `chess-kernel/README.md` рекламирует Capablanca/Crazyhouse-примеры, `GameStateMetadata`, которых нет (`StateMetadata`/`GameState.metadata`), и API, отличающийся от текущего; примеры кода используют необъявленные переменные (`board` в Quick Start).
 - `chess-kernel/src/state/README.md` упоминает `GameStateMetadata` и `RuleSet.validateMove / applyMove` — таких API нет.
-- `docs/ROADMAP-SPECS.md` и `docs/specs/*` описывают пакет `@chess-kernel/rules-chess-standard` как основной, статусы этапов не обновлены (SPEC-002 «в работе» при фактически реализованных правилах), тестовые примеры используют `StandardChessRuleSet`, `createTestGame`, приватный `generatePieceMoves` и т. д.
+- `docs/archive/ROADMAP-SPECS.md` и `docs/archive/specs/*` описывают пакет `@chess-kernel/rules-chess-standard` как основной, статусы этапов не обновлены (SPEC-002 «в работе» при фактически реализованных правилах), тестовые примеры используют `StandardChessRuleSet`, `createTestGame`, приватный `generatePieceMoves` и т. д.
 - Текущий `ChessRuleSet` живёт **внутри** пакета `@chess-kernel/core` (`src/rulesets/chess-ruleset.ts`), хотя документация и roadmap требуют отдельный пакет правил; при этом отдельный пакет `packages/rules-chess-standard` мёртв.
 
 **Что сделать:** после исправления кода переписать README/roadmap под реальную структуру; убрать или пометить как устаревшие нереализованные спеки; не плодить новые спеки до синхронизации старых. Зафиксировать одно решение: либо ядро + встроенный стандартный ruleset (переименовать пакет, чтобы не вводить в заблуждение), либо ядро + отдельный пакет правил (перенести код и удалить дубликат).
@@ -417,4 +419,3 @@ Cannot find module '...\dist\core\types' imported from '...\dist\index.js'
 ## 8. Резюме в одну строку
 
 `chess-kernel` — жизнеспособная основа с хорошей идеей разделения слоёв, но в ней есть 5 критических дефектов (сборка, ходы чёрных, обход валидации, потеря метаданных при исполнении, произвольные игроки) и отсутствует продуктовая обвязка; сначала нужно сделать ядро корректным и собираемым, затем — один UI, затем — сервер.
-

@@ -42,4 +42,4 @@ rulesets/
 - ✅ Зависит от `core`, `topology`, `state`.
 - ❌ Ядро никогда не зависит от `rulesets` — направление импортов строго однослойное.
 
-📐 Спецификации: [`docs/specs`](../../docs/specs) · обзор: [`../README.md`](../README.md)
+📐 Спецификации (архив): [`docs/archive/specs`](../../../docs/archive/specs) · обзор: [`../README.md`](../README.md)

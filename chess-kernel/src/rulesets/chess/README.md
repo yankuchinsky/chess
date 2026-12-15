@@ -16,4 +16,4 @@
 - **Варианты через конфигурацию, а не подклассы.** Новый вариант шахмат = новый `ChessRuleSetConfig` (+ при необходимости расширенный словарь фигур/паттернов).
 - **Нет зависимости от конкретной топологии.** Паттерны оперируют числовыми дельтами; границы проверяет доска.
 
-См. также: [`../README.md`](../README.md) · [`docs/specs/RCS-002-piece-movement.md`](../../../docs/specs/RCS-002-piece-movement.md)
+См. также: [`../README.md`](../README.md) · [`RCS-002-piece-movement.md` (архив)](../../../../docs/archive/specs/RCS-002-piece-movement.md)

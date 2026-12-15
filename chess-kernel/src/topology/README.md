@@ -29,4 +29,4 @@
 
 `rulesets` валидируют и генерируют ходы поверх `Board`; `state/game-state.ts` хранит `Board` внутри неизменяемого `GameState`.
 
-📐 Спецификации: [`docs/specs/RCS-001-base-structure.md`](../../docs/specs/RCS-001-base-structure.md) · обзор: [`../README.md`](../README.md)
+📐 Спецификация (архив): [`RCS-001-base-structure.md`](../../../docs/archive/specs/RCS-001-base-structure.md) · обзор: [`../README.md`](../README.md)

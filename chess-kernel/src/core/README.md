@@ -26,4 +26,4 @@
 
 `rulesets/*` и `topology/*` реализуют интерфейсы из этого пакета; публичный API перекрывается через [`../index.ts`](../index.ts).
 
-📐 Спецификации архитектуры: [`docs/specs`](../../docs/specs) · общий обзор: [`../README.md`](../README.md)
+📐 Спецификации архитектуры (архив): [`docs/archive/specs`](../../../docs/archive/specs) · общий обзор: [`../README.md`](../README.md)

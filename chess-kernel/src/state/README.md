@@ -29,4 +29,4 @@
 
 `RuleSet.validateMove / applyMove` работают поверх `GameState`; результаты эндшпильной проверки (`GameResult`) ruleset кладёт обратно в состояние.
 
-📐 Спецификации: [`docs/specs/RCS-002-piece-movement.md`](../../docs/specs/RCS-002-piece-movement.md) · обзор: [`../README.md`](../README.md)
+📐 Спецификация (архив): [`RCS-002-piece-movement.md`](../../../docs/archive/specs/RCS-002-piece-movement.md) · обзор: [`../README.md`](../README.md)
