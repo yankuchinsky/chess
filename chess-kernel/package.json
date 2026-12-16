@@ -1,7 +1,7 @@
 {
   "name": "@chess-kernel/core",
   "version": "0.1.0",
-  "description": "Abstract game kernel core — pure primitives (EntityId, PlayerId, PieceType, Piece). No board, no rules, no state.",
+  "description": "Abstract game kernel — topology, board, game state and the ruleset contract. Contains no game-specific rules.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "keywords": ["chess", "game-engine", "board-games", "hexagonal"],
+  "keywords": ["game-engine", "board-games", "topology", "hexagonal", "ruleset"],
   "license": "MIT",
   "devDependencies": {
     "typescript": "^5.4.0",

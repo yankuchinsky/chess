@@ -28,7 +28,7 @@ export function createPiece(
 }
 
 /**
- * Returns a new piece with updated type (for promotions, transformations)
+ * Returns a new piece with updated type (for upgrades, transformations)
  */
 export function transformPiece(piece: Piece, newType: PieceType): Piece {
   return createPiece(piece.id, newType, piece.owner);
