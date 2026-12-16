@@ -7,7 +7,8 @@
 1. [Emergency](planning/emergency.md) — задачи, которые нужно исправлять прямо сейчас.
 2. [Backlog](planning/backlog.md) — обычные задачи.
 3. [Roadmap](planning/roadmap.md) — цели и вехи на будущее.
-4. [Анализ проекта](analysis/2026-12-15-project-audit.md) — подробный разбор состояния и обоснование плана.
+4. [План `rules-fide`](planning/rules-fide-plan.md) — рабочий план реализации FIDE-правил.
+5. [Анализ проекта](analysis/2026-12-15-project-audit.md) — подробный разбор состояния и обоснование плана.
 
 ## Три ветви планирования
 
