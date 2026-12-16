@@ -1,14 +1,15 @@
-import { Position, EntityId, PieceType, PlayerId } from './types';
+import { EntityId, PieceType, PlayerId } from './types';
 
 /**
- * Abstract piece that exists on the board
- * Engine doesn't know what this piece does - ruleset defines behavior
+ * Abstract piece — pure data only.
+ * The kernel knows nothing about where a piece is, what it does, or who
+ * it belongs to beyond the owner label. Position, movement and rules are
+ * owned by higher layers.
  */
 export interface Piece {
   readonly id: EntityId;
   readonly type: PieceType;
   readonly owner: PlayerId;
-  readonly position?: Position; // Undefined if in hand (Crazyhouse) or off-board
 }
 
 /**
@@ -17,27 +18,18 @@ export interface Piece {
 export function createPiece(
   id: EntityId,
   type: PieceType,
-  owner: PlayerId,
-  position?: Position
+  owner: PlayerId
 ): Piece {
   return Object.freeze({
     id,
     type,
-    owner,
-    position
+    owner
   });
-}
-
-/**
- * Returns a new piece with updated position
- */
-export function movePiece(piece: Piece, newPosition: Position | undefined): Piece {
-  return createPiece(piece.id, piece.type, piece.owner, newPosition);
 }
 
 /**
  * Returns a new piece with updated type (for promotions, transformations)
  */
 export function transformPiece(piece: Piece, newType: PieceType): Piece {
-  return createPiece(piece.id, newType, piece.owner, piece.position);
+  return createPiece(piece.id, newType, piece.owner);
 }

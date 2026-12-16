@@ -34,7 +34,7 @@ export function applyDirection(position: Position, direction: Direction, steps: 
     }
     return coord; // Non-numeric coords stay unchanged (e.g., file letters)
   });
-  
+   
   return { coords: Object.freeze(newCoords) as Coordinate };
 }
 

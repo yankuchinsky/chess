@@ -42,34 +42,34 @@ export interface Topology {
    * Unique identifier for this topology
    */
   readonly id: string;
-  
+   
   /**
    * Human-readable name
    */
   readonly name: string;
-  
+   
   /**
    * Dimensionality of the coordinate system
    */
   readonly dimensions: number;
-  
+   
   /**
    * Checks if a position is valid in this topology
    */
   isValidPosition(position: Position): boolean;
-  
+   
   /**
    * Gets all valid positions in the topology (for finite boards)
    * Returns undefined for infinite boards
    */
   getAllPositions(): readonly Position[] | undefined;
-  
+   
   /**
    * Gets neighboring positions for a given position
    * Used for movement validation and adjacency checks
    */
   getNeighbors(position: Position): readonly Position[];
-  
+   
   /**
    * Calculates distance between two positions (optional, topology-specific metric)
    */
@@ -114,7 +114,7 @@ export function createBoard(
 ): Board {
   const cells = new Map<string, Cell>();
   const pieces = new Map<EntityId, Piece>();
-  
+   
   // Initialize all cells in the topology
   const allPositions = topology.getAllPositions();
   if (allPositions) {
@@ -123,7 +123,7 @@ export function createBoard(
       cells.set(key, createCell(position));
     }
   }
-  
+   
   // Place initial pieces
   for (const piece of initialPieces) {
     if (piece.position) {
@@ -136,7 +136,7 @@ export function createBoard(
       pieces.set(piece.id, piece);
     }
   }
-  
+   
   return Object.freeze({
     topology,
     cells: new Map(cells) as ReadonlyMap<string, Cell>,
@@ -163,35 +163,35 @@ export function movePieceOnBoard(
 ): Board | null {
   const piece = board.pieces.get(pieceId);
   if (!piece || !piece.position) return null;
-  
+   
   const fromKey = serializePosition(piece.position);
   const toKey = serializePosition(toPosition);
-  
+   
   const fromCell = board.cells.get(fromKey);
   const toCell = board.cells.get(toKey);
-  
+   
   if (!fromCell || !toCell) return null;
-  
+   
   // Create new cells with updated pieces
   const newFromCell = setCellPiece(fromCell, undefined);
   const capturedPiece = toCell.piece;
   const newToCell = setCellPiece(toCell, piece);
-  
+   
   // Update cells map
   const newCells = new Map(board.cells);
   newCells.set(fromKey, newFromCell);
   newCells.set(toKey, newToCell);
-  
+   
   // Update pieces map
   const newPieces = new Map(board.pieces);
   const movedPiece = { ...piece, position: toPosition };
   newPieces.set(pieceId, Object.freeze(movedPiece) as Piece);
-  
+   
   // Remove captured piece if any
   if (capturedPiece) {
     newPieces.delete(capturedPiece.id);
   }
-  
+   
   return Object.freeze({
     ...board,
     cells: newCells as ReadonlyMap<string, Cell>,
@@ -208,19 +208,19 @@ export function placePieceOnBoard(
   position: Position
 ): Board | null {
   if (!board.topology.isValidPosition(position)) return null;
-  
+   
   const key = serializePosition(position);
   const cell = board.cells.get(key);
   if (!cell || cell.piece) return null; // Can't place on occupied cell
-  
+   
   const newCell = setCellPiece(cell, piece);
   const newCells = new Map(board.cells);
   newCells.set(key, newCell);
-  
+   
   const newPieces = new Map(board.pieces);
   const placedPiece = { ...piece, position };
   newPieces.set(piece.id, Object.freeze(placedPiece) as Piece);
-  
+   
   return Object.freeze({
     ...board,
     cells: newCells as ReadonlyMap<string, Cell>,
@@ -237,18 +237,18 @@ export function removePieceFromBoard(
 ): Board | null {
   const piece = board.pieces.get(pieceId);
   if (!piece || !piece.position) return null;
-  
+   
   const key = serializePosition(piece.position);
   const cell = board.cells.get(key);
   if (!cell) return null;
-  
+   
   const newCell = setCellPiece(cell, undefined);
   const newCells = new Map(board.cells);
   newCells.set(key, newCell);
-  
+   
   const newPieces = new Map(board.pieces);
   newPieces.delete(pieceId);
-  
+   
   return Object.freeze({
     ...board,
     cells: newCells as ReadonlyMap<string, Cell>,

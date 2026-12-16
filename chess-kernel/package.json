@@ -1,7 +1,7 @@
 {
   "name": "@chess-kernel/core",
   "version": "0.1.0",
-  "description": "Abstract game engine core with topology-agnostic board support",
+  "description": "Abstract game kernel core — pure primitives (EntityId, PlayerId, PieceType, Piece). No board, no rules, no state.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -20,8 +20,6 @@
   "keywords": ["chess", "game-engine", "board-games", "hexagonal"],
   "license": "MIT",
   "devDependencies": {
-    "typescript": "^5.4.0",
-    "vitest": "^1.4.0",
-    "@types/node": "^20.11.0"
+    "typescript": "^5.4.0"
   }
 }

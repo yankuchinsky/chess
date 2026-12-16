@@ -1,12 +1,8 @@
 import { PlayerId, PieceType, Position, createPosition, positionsEqual } from '../core/types';
 import { Piece, createPiece, transformPiece } from '../core/piece';
 import {
-  Board,
-  createBoard,
-  getPieceAt,
-  movePieceOnBoard,
-  removePieceFromBoard
-} from '../topology/board';
+  Board, createBoard, getPieceAt, movePieceOnBoard, removePieceFromBoard
+ } from '../topology/board';
 import {
   GameState,
   GameResult,
@@ -15,7 +11,7 @@ import {
   createGameState,
   createMove,
   applyMove
-} from '../state/game-state';
+ } from '../state/game-state';
 import { MovementPattern, PieceDefinition, RuleSet } from '../core/ruleset';
 import { ChessMoveMetadata } from './chess/move';
 import {
