@@ -3,6 +3,7 @@ dist/
 build/
 target/
 *.tsbuildinfo
+.pnpm-store/
 .env
 .env.local
 .env.*.local
