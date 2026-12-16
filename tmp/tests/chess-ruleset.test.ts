@@ -13,10 +13,10 @@ import {
   createGameState,
   getPieceAt,
   positionsEqual
-} from '../src/index';
-import { readChessStateMetadata } from '../src/rulesets/chess/state';
-import type { ChessStateMetadata } from '../src/rulesets/chess/state';
-import type { ChessMoveMetadata } from '../src/rulesets/chess/move';
+} from '../index';
+import { readChessStateMetadata } from '../rulesets/chess/state';
+import type { ChessStateMetadata } from '../rulesets/chess/state';
+import type { ChessMoveMetadata } from '../rulesets/chess/move';
 
 const ruleset = new ChessRuleSet();
 const board88 = new RectangularTopology(8, 8);

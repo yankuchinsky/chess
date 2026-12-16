@@ -82,6 +82,7 @@
 | [decisions/](decisions/README.md) | Архитектурные решения (ADR) |
 | [archive/](archive/README.md) | Устаревшие документы для истории |
 | [chess-kernel/README.md](../chess-kernel/README.md) | Документация ядра |
-| [chess-kernel/src/README.md](../chess-kernel/src/README.md) | Карта слоёв исходного кода |
+| [chess-kernel/src/README.md](../chess-kernel/src/README.md) | Карта исходников ядра |
+| [tmp/README.md](../tmp/README.md) | Архив старого кода, вынесенный из ядра |
 | [server/README.md](../server/README.md) | Старый серверный прототип |
 | [vue-chess/README.md](../vue-chess/README.md) | Старый Vue-прототип |

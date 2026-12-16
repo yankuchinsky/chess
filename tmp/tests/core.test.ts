@@ -16,7 +16,7 @@ import {
   movePieceOnBoard,
   serializePosition,
   deserializePosition
-} from '../src/index';
+} from '../index';
 
 describe('core types', () => {
   it('creates and compares positions', () => {

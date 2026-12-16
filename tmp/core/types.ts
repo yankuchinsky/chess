@@ -1,4 +1,17 @@
-export { EntityId, PlayerId, PieceType } from '../../core/types';
+/**
+ * Unique identifier for any entity in the game
+ */
+export type EntityId = string;
+
+/**
+ * Player identifier — engine doesn't know about relationships, just IDs
+ */
+export type PlayerId = string;
+
+/**
+ * Piece type identifier (e.g., 'pawn', 'knight', 'dragon', 'queen')
+ */
+export type PieceType = string;
 
 /**
  * Generic coordinate system that works with any topology

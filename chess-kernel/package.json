@@ -20,6 +20,7 @@
   "keywords": ["chess", "game-engine", "board-games", "hexagonal"],
   "license": "MIT",
   "devDependencies": {
-    "typescript": "^5.4.0"
+    "typescript": "^5.4.0",
+    "vitest": "^1.4.0"
   }
 }
