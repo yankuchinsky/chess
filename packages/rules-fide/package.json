@@ -12,7 +12,8 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc --pretty false",
+    "typecheck": "tsc --noEmit --pretty false",
     "dev": "tsc --watch",
     "test": "vitest run",
     "test:watch": "vitest"
