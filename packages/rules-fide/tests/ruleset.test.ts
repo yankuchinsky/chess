@@ -1,4 +1,4 @@
-import { RectangularTopology, getOccupiedPositions, validateBoard } from '@chess-kernel/core';
+import { Move, RectangularTopology, getOccupiedPositions, legalMoves, playMove, validateBoard } from '@chess-kernel/core';
 import { FideChessRuleSet, PIECE_TYPES } from '../src/index';
 
 describe('FideChessRuleSet stage 0', () => {
@@ -26,5 +26,50 @@ describe('FideChessRuleSet stage 0', () => {
   it('rejects invalid player and topology configuration', () => {
     expect(() => rules.createInitialState('bad-players', ['only-one'], topology)).toThrow();
     expect(() => rules.createInitialState('bad-topology', ['a', 'b'], new RectangularTopology(10, 8))).toThrow();
+  });
+});
+
+describe('FideChessRuleSet stage 1 movement', () => {
+  const rules = new FideChessRuleSet();
+  const topology = new RectangularTopology(8, 8);
+  const initial = () => rules.createInitialState('movement-game', ['white-player', 'black-player'], topology);
+
+  const moveAt = (state: ReturnType<typeof initial>, from: [number, number], to: [number, number]): Move => {
+    const move = legalMoves(rules, state).find((candidate) =>
+      candidate.from.coords[0] === from[0] && candidate.from.coords[1] === from[1] &&
+      candidate.to.coords[0] === to[0] && candidate.to.coords[1] === to[1]
+    );
+    if (!move) throw new Error(`Move [${from}] -> [${to}] was not generated`);
+    return move;
+  };
+
+  it('generates the twenty legal geometric moves from the initial position', () => {
+    expect(legalMoves(rules, initial())).toHaveLength(20);
+  });
+
+  it('generates knight moves while other back-rank pieces remain blocked', () => {
+    const moves = legalMoves(rules, initial());
+    expect(moves.filter((move) => move.pieceId === 'p1-knight-1').map((move) => [...move.to.coords])).toEqual([[2, 2], [0, 2]]);
+    expect(moves.filter((move) => move.pieceId === 'p1-bishop-2')).toHaveLength(0);
+    expect(moves.filter((move) => move.pieceId === 'p1-rook-0')).toHaveLength(0);
+    expect(moves.filter((move) => move.pieceId === 'p1-queen-3')).toHaveLength(0);
+  });
+
+  it('generates one- and two-square pawn moves for both players', () => {
+    const state = initial();
+    const whiteMoves = legalMoves(rules, state).filter((move) => move.pieceId === 'p1-pawn-4');
+    expect(whiteMoves.map((move) => [...move.to.coords])).toEqual([[4, 2], [4, 3]]);
+
+    const whiteMove = moveAt(state, [4, 1], [4, 3]);
+    const afterWhite = playMove(rules, state, whiteMove);
+    expect(afterWhite.ok).toBe(true);
+    if (!afterWhite.ok) return;
+    const blackMoves = legalMoves(rules, afterWhite.state).filter((move) => move.pieceId === 'p2-pawn-4');
+    expect(blackMoves.map((move) => [...move.to.coords])).toEqual([[4, 5], [4, 4]]);
+  });
+
+  it('does not allow a pawn to move diagonally without a capture', () => {
+    const moves = legalMoves(rules, initial()).filter((move) => move.pieceId === 'p1-pawn-4');
+    expect(moves.some((move) => move.to.coords[0] !== 4)).toBe(false);
   });
 });
