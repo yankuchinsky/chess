@@ -1,5 +1,5 @@
 {
-  "name": "@chess-kernel/rules-chess-standard",
+  "name": "@chess-kernel/rules-fide",
   "version": "0.1.0",
   "description": "Standard chess ruleset implementation for chess-kernel",
   "type": "module",
@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "keywords": ["chess", "ruleset", "standard-chess", "chess-kernel"],
+  "keywords": ["chess", "ruleset", "fide", "chess-kernel"],
   "license": "MIT",
   "peerDependencies": {
     "@chess-kernel/core": "^0.1.0"

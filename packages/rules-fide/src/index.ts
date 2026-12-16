@@ -82,9 +82,9 @@ export {
 /**
  * Standard Chess Ruleset Implementation
  */
-export class StandardChessRuleSet implements RuleSet {
-  readonly id = 'standard-chess';
-  readonly name = 'Standard Chess';
+export class FideChessRuleSet implements RuleSet {
+  readonly id = 'fide-chess';
+  readonly name = 'FIDE Chess';
   readonly requiredTopology = 'rectangular-8x8';
   readonly pieceDefinitions = STANDARD_PIECE_DEFINITIONS;
 
@@ -561,4 +561,4 @@ export class StandardChessRuleSet implements RuleSet {
 }
 
 // Export default instance
-export const standardChess = new StandardChessRuleSet();
+export const fideChess = new FideChessRuleSet();
