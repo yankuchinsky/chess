@@ -11,7 +11,7 @@ import {
   playMove,
   validateBoard,
 } from '@chess-kernel/core'
-import { FideChessRuleSet, FideGame, PIECE_TYPES } from '../src/index'
+import { deserializeFideState, FideChessRuleSet, FideGame, PIECE_TYPES } from '../src/index'
 
 describe('FideChessRuleSet stage 0', () => {
   const rules = new FideChessRuleSet()
@@ -693,6 +693,53 @@ describe('FideChessRuleSet move-count policies', () => {
     expect(rules.isFiftyMoveClaimable(with150)).toBe(true)
     expect(rules.isSeventyFiveMoveAutomatic(with150)).toBe(true)
     expect(rules.checkGameOver(with150)).toBeNull()
+  })
+})
+
+describe('Fide state and formats', () => {
+  it('round-trips FEN metadata including castling and en passant', () => {
+    const rules = new FideChessRuleSet()
+    const topology = new RectangularTopology(8, 8)
+    const fen = 'r3k2r/8/8/3pP3/8/8/8/R3K2R b KQkq d3 17 42'
+    const state = rules.fromFen(fen, 'fen-metadata-game', ['white', 'black'], topology)
+
+    expect(rules.toFen(state)).toBe(fen)
+    expect((state.metadata as { halfmoveClock: number }).halfmoveClock).toBe(17)
+    expect((state.metadata as { fullmoveNumber: number }).fullmoveNumber).toBe(42)
+    expect((state.metadata as { enPassantTarget?: { coords: readonly number[] } }).enPassantTarget?.coords).toEqual([3, 2])
+  })
+
+  it('updates fullmove number and expires en passant after a non-double-step move', () => {
+    const rules = new FideChessRuleSet()
+    const topology = new RectangularTopology(8, 8)
+    const state = rules.createInitialState('move-number-game', ['white', 'black'], topology)
+    const whiteMove = legalMoves(rules, state).find((move) => move.pieceId === 'p1-pawn-4' && move.to.coords[1] === 3)
+
+    expect(whiteMove).toBeDefined()
+    if (!whiteMove) return
+    const afterWhite = playMove(rules, state, whiteMove)
+    expect(afterWhite.ok).toBe(true)
+    if (!afterWhite.ok) return
+    expect((afterWhite.state.metadata as { fullmoveNumber: number }).fullmoveNumber).toBe(1)
+
+    const blackMove = legalMoves(rules, afterWhite.state).find((move) => move.pieceId === 'p2-knight-1')
+    expect(blackMove).toBeDefined()
+    if (!blackMove) return
+    const afterBlack = playMove(rules, afterWhite.state, blackMove)
+    expect(afterBlack.ok).toBe(true)
+    if (!afterBlack.ok) return
+    expect((afterBlack.state.metadata as { fullmoveNumber: number }).fullmoveNumber).toBe(2)
+    expect((afterBlack.state.metadata as { enPassantTarget?: unknown }).enPassantTarget).toBeUndefined()
+  })
+
+  it('rejects malformed FEN and unsupported serialized state versions', () => {
+    const rules = new FideChessRuleSet()
+    const topology = new RectangularTopology(8, 8)
+
+    expect(() => rules.fromFen('8/8/8/8/8/8/8/8 w - - 0', 'bad-fen', ['white', 'black'], topology)).toThrow()
+    expect(() => rules.fromFen('9/8/8/8/8/8/8/8 w - - 0 1', 'bad-rank', ['white', 'black'], topology)).toThrow()
+    expect(() => deserializeFideState('{"version":999}', topology)).toThrow('Unsupported FIDE state version')
+    expect(() => deserializeFideState('{not-json}', topology)).toThrow()
   })
 })
 
