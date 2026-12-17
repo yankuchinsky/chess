@@ -1,4 +1,4 @@
-import { Move, RectangularTopology, getOccupiedPositions, legalMoves, playMove, validateBoard } from '@chess-kernel/core';
+import { Move, RectangularTopology, createBoard, createGameState, createPiece, createPosition, getOccupiedPositions, legalMoves, playMove, validateBoard } from '@chess-kernel/core';
 import { FideChessRuleSet, PIECE_TYPES } from '../src/index';
 
 describe('FideChessRuleSet stage 0', () => {
@@ -71,5 +71,42 @@ describe('FideChessRuleSet stage 1 movement', () => {
   it('does not allow a pawn to move diagonally without a capture', () => {
     const moves = legalMoves(rules, initial()).filter((move) => move.pieceId === 'p1-pawn-4');
     expect(moves.some((move) => move.to.coords[0] !== 4)).toBe(false);
+  });
+});
+
+describe('FideChessRuleSet stage 2 king safety', () => {
+  const rules = new FideChessRuleSet();
+  const topology = new RectangularTopology(8, 8);
+
+  const position = (file: number, rank: number) => createPosition(file, rank);
+  const stateWith = (...pieces: Array<[string, string, string, number, number]>) => {
+    const placed = pieces.map(([id, type, owner, file, rank]) => ({
+      piece: createPiece(id, type, owner),
+      position: position(file, rank)
+    }));
+    return createGameState('check-game', createBoard(topology, placed), ['white', 'black'], 'white');
+  };
+
+  it('detects a rook attack on the king', () => {
+    const state = stateWith(
+      ['white-king', PIECE_TYPES.KING, 'white', 4, 0],
+      ['black-king', PIECE_TYPES.KING, 'black', 0, 7],
+      ['black-rook', PIECE_TYPES.ROOK, 'black', 4, 7]
+    );
+
+    expect(rules.isInCheck(state, 'white')).toBe(true);
+    expect(rules.isSquareAttacked(state, position(4, 0), 'black')).toBe(true);
+  });
+
+  it('rejects a move that exposes the own king to a sliding attack', () => {
+    const state = stateWith(
+      ['white-king', PIECE_TYPES.KING, 'white', 4, 0],
+      ['white-rook', PIECE_TYPES.ROOK, 'white', 4, 1],
+      ['black-king', PIECE_TYPES.KING, 'black', 0, 7],
+      ['black-rook', PIECE_TYPES.ROOK, 'black', 4, 7]
+    );
+
+    const moves = legalMoves(rules, state);
+    expect(moves.some((move) => move.pieceId === 'white-rook')).toBe(false);
   });
 });

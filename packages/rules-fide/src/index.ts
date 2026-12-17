@@ -11,6 +11,7 @@ import {
   Position,
   RuleSet,
   Topology,
+  applyEffect,
   createBoard,
   createGameState,
   createMove,
@@ -124,7 +125,7 @@ export class FideChessRuleSet implements RuleSet {
         moves.push(createMove(this.moveId(pieceId, from, to), pieceId, from, to, metadata));
       }
     }
-    return Object.freeze(moves);
+    return Object.freeze(moves.filter((move) => !this.leavesKingInCheck(state, move, player)));
   }
 
   resolveMove(state: GameState, move: Move): MoveEffect | null {
@@ -150,6 +151,71 @@ export class FideChessRuleSet implements RuleSet {
 
   checkGameOver(_state: GameState): GameResult | null {
     return null;
+  }
+
+  /** Returns whether the given player's king is attacked in this position. */
+  isInCheck(state: GameState, player: PlayerId): boolean {
+    const king = [...state.board.pieces.values()].find(
+      (piece) => piece.owner === player && piece.type === PIECE_TYPES.KING
+    );
+    if (!king) return true;
+    const kingPosition = getPositionOf(state.board, king.id);
+    if (!kingPosition) return true;
+
+    return [...state.board.pieces.values()].some((piece) => {
+      if (piece.owner === player) return false;
+      const from = getPositionOf(state.board, piece.id);
+      return from ? this.attacks(state, piece, from, kingPosition) : false;
+    });
+  }
+
+  /** Returns whether a square is attacked by a player. */
+  isSquareAttacked(state: GameState, target: Position, byPlayer: PlayerId): boolean {
+    return [...state.board.pieces.values()].some((piece) => {
+      if (piece.owner !== byPlayer) return false;
+      const from = getPositionOf(state.board, piece.id);
+      return from ? this.attacks(state, piece, from, target) : false;
+    });
+  }
+
+  private leavesKingInCheck(state: GameState, move: Move, player: PlayerId): boolean {
+    const effect = this.resolveMove(state, move);
+    if (!effect) return true;
+    const nextState = applyEffect(state, move, effect);
+    return this.isInCheck(nextState, player);
+  }
+
+  private attacks(state: GameState, piece: Piece, from: Position, target: Position): boolean {
+    const [file, rank] = from.coords;
+    const [targetFile, targetRank] = target.coords;
+    const fileDelta = targetFile - file;
+    const rankDelta = targetRank - rank;
+
+    if (piece.type === PIECE_TYPES.PAWN) {
+      const direction = piece.owner === state.players[0] ? 1 : -1;
+      return rankDelta === direction && Math.abs(fileDelta) === 1;
+    }
+    if (piece.type === PIECE_TYPES.KNIGHT) {
+      return (Math.abs(fileDelta) === 1 && Math.abs(rankDelta) === 2) ||
+        (Math.abs(fileDelta) === 2 && Math.abs(rankDelta) === 1);
+    }
+    if (piece.type === PIECE_TYPES.KING) {
+      return Math.max(Math.abs(fileDelta), Math.abs(rankDelta)) === 1;
+    }
+
+    const diagonal = Math.abs(fileDelta) === Math.abs(rankDelta) && fileDelta !== 0;
+    const straight = (fileDelta === 0) !== (rankDelta === 0);
+    const slidesDiagonally = piece.type === PIECE_TYPES.BISHOP || piece.type === PIECE_TYPES.QUEEN;
+    const slidesStraight = piece.type === PIECE_TYPES.ROOK || piece.type === PIECE_TYPES.QUEEN;
+    if ((diagonal && !slidesDiagonally) || (straight && !slidesStraight) || (!diagonal && !straight)) return false;
+
+    const fileStep = Math.sign(fileDelta);
+    const rankStep = Math.sign(rankDelta);
+    const distance = Math.max(Math.abs(fileDelta), Math.abs(rankDelta));
+    for (let step = 1; step < distance; step++) {
+      if (getPieceAt(state.board, pos(file + fileStep * step, rank + rankStep * step))) return false;
+    }
+    return true;
   }
 
   private generateTargets(state: GameState, piece: Piece, from: Position): Position[] {
