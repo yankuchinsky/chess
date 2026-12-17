@@ -11,7 +11,7 @@
   },
   "scripts": {
     "typecheck": "pnpm --filter @chess-kernel/core build && pnpm --filter @chess-kernel/rules-fide typecheck && pnpm --filter @chess-kernel/notation-pgn typecheck && pnpm --filter fide-playground typecheck",
-    "test": "pnpm --filter @chess-kernel/core test && pnpm --filter @chess-kernel/rules-fide test",
+    "test": "pnpm --filter @chess-kernel/core test && pnpm --filter @chess-kernel/rules-fide test && pnpm --filter @chess-kernel/notation-pgn test",
     "build": "pnpm -r build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

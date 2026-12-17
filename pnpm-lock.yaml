@@ -219,7 +219,15 @@ importers:
         specifier: ^1.4.0
         version: 1.6.1(@types/node@20.19.43)
 
-  packages/notation-pgn: {}
+  packages/notation-pgn:
+    dependencies:
+      '@chess-kernel/core':
+        specifier: workspace:*
+        version: link:../../chess-kernel
+    devDependencies:
+      vitest:
+        specifier: ^1.4.0
+        version: 1.6.1(@types/node@20.19.43)
 
   packages/rules-fide:
     devDependencies:
