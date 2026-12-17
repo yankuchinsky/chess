@@ -11,7 +11,7 @@ import {
   playMove,
   validateBoard,
 } from '@chess-kernel/core'
-import { deserializeFideState, FideChessRuleSet, FideGame, PIECE_TYPES } from '../src/index'
+import { createFideGame, deserializeFideState, fidePlugin, FideChessRuleSet, FideGame, PIECE_TYPES } from '../src/index'
 
 describe('FideChessRuleSet stage 0', () => {
   const rules = new FideChessRuleSet()
@@ -60,6 +60,15 @@ describe('FideChessRuleSet stage 0', () => {
         new RectangularTopology(10, 8)
       )
     ).toThrow()
+  })
+})
+
+describe('FIDE plugin descriptor', () => {
+  it('creates rulesets and games through the plugin boundary', () => {
+    expect(fidePlugin.id).toBe('fide-chess')
+    expect(fidePlugin.createRuleset()).toBeInstanceOf(FideChessRuleSet)
+    expect(createFideGame({ gameId: 'plugin-game' }).state.id).toBe('plugin-game')
+    expect(fidePlugin.capabilities).toEqual(expect.arrayContaining(['fen', 'promotion']))
   })
 })
 

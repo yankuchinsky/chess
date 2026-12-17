@@ -44,6 +44,9 @@ export type {
   MoveEffect
 } from './core/ruleset';
 
+export type { RulesPluginDescriptor } from './core/plugin';
+export { CORE_API_VERSION, assertPluginCompatible } from './core/plugin';
+
 export {
   isMoveAvailable,
   sameMove,

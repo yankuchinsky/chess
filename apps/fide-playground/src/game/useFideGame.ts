@@ -1,9 +1,9 @@
 import { shallowRef } from 'vue'
 import type { GameState, Move } from '@chess-kernel/core'
-import { FideGame } from '@chess-kernel/rules-fide'
+import { createFideGame } from '@chess-kernel/rules-fide'
 
 export function useFideGame() {
-  const game = new FideGame({
+  const game = createFideGame({
     gameId: 'playground-game',
     players: ['white', 'black'],
   })

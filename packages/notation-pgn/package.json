@@ -1,0 +1,20 @@
+{
+  "name": "@chess-kernel/notation-pgn",
+  "version": "0.1.0",
+  "description": "PGN document and SAN notation support for chess-kernel games",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --pretty false",
+    "typecheck": "tsc --noEmit --pretty false"
+  },
+  "keywords": ["chess", "pgn", "san", "notation", "chess-kernel"],
+  "license": "MIT"
+}

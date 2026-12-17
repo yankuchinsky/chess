@@ -15,6 +15,7 @@
 9. [FIDE API](api/fide-api.md) — публичный контракт фасада и правил.
 10. [План производительности](planning/performance-plan.md) — отложенные benchmark и оптимизация.
 11. [Plugin API](api/plugin-api.md) — границы будущих rules plugins.
+12. [PGN plan](planning/pgn-plan.md) — план отдельного пакета PGN/SAN.
 
 Архитектурные решения находятся в [decisions/](decisions/README.md).
 

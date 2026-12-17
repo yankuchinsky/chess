@@ -583,3 +583,5 @@ export { FideGame } from './game';
 export type { FideGameOptions } from './game';
 export { deserializeFideState, serializeFideState } from './serialization';
 export type { SerializedFideState } from './serialization';
+export { createFideGame, fidePlugin } from './plugin';
+export type { FidePluginDescriptor } from './plugin';
