@@ -193,6 +193,9 @@ importers:
       '@chess-kernel/rules-fide':
         specifier: workspace:*
         version: link:../../packages/rules-fide
+      '@chess-kernel/notation-pgn':
+        specifier: workspace:*
+        version: link:../../packages/notation-pgn
       vue:
         specifier: ^3.5.0
         version: 3.5.47(typescript@5.9.3)

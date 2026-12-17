@@ -31,6 +31,11 @@ export class FideGame {
     return this.current;
   }
 
+  /** Immutable snapshots, exposed for notation adapters and diagnostics. */
+  get stateHistory(): readonly GameState[] {
+    return this.snapshots;
+  }
+
   get legalMoves(): readonly Move[] {
     return legalMoves(this.rules, this.current);
   }
