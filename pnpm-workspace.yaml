@@ -2,3 +2,5 @@ packages:
   - 'packages/*'
   - 'chess-kernel'
   - 'apps/*'
+allowBuilds:
+  esbuild: true

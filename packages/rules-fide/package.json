@@ -21,10 +21,10 @@
   "keywords": ["chess", "ruleset", "fide", "chess-kernel"],
   "license": "MIT",
   "peerDependencies": {
-    "@chess-kernel/core": "^0.1.0"
+    "@chess-kernel/core": "workspace:*"
   },
   "devDependencies": {
-    "@chess-kernel/core": "^0.1.0",
+    "@chess-kernel/core": "workspace:*",
     "typescript": "^5.4.0",
     "vitest": "^1.4.0",
     "@types/node": "^20.11.0"

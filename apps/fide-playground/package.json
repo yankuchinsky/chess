@@ -10,8 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@chess-kernel/core": "^0.1.0",
-    "@chess-kernel/rules-fide": "^0.1.0",
+    "@chess-kernel/core": "workspace:*",
+    "@chess-kernel/rules-fide": "workspace:*",
     "vue": "^3.5.0"
   },
   "devDependencies": {
