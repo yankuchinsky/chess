@@ -372,10 +372,29 @@ describe('FideGame facade', () => {
     expect(game.state.moveHistory).toHaveLength(0);
   });
 
+  it('rejects an illegal move without changing the state or undo history', () => {
+    const game = new FideGame({ gameId: 'rejected-move-game', players: ['alice', 'bob'] });
+    const initial = game.state;
+    const illegalMove = {
+      id: 'illegal',
+      pieceId: 'p1-pawn-4',
+      from: createPosition(4, 1),
+      to: createPosition(4, 4)
+    } as Move;
+
+    const outcome = game.play(illegalMove);
+
+    expect(outcome.ok).toBe(false);
+    expect(game.state).toBe(initial);
+    expect(game.canUndo).toBe(false);
+  });
+
   it('exports and imports FEN through the facade', () => {
     const game = new FideGame({ gameId: 'fen-game', players: ['white', 'black'] });
     const initialFen = game.toFen();
     expect(initialFen).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+    expect(game.play(game.legalMoves[0]).ok).toBe(true);
+    expect(game.canUndo).toBe(true);
     game.loadFen('8/8/8/8/8/8/4K3/7k w - - 12 34');
     expect(game.toFen()).toBe('8/8/8/8/8/8/4K3/7k w - - 12 34');
     expect(game.canUndo).toBe(false);
@@ -391,6 +410,32 @@ describe('FideGame facade', () => {
     expect(restored.serialize()).toBe(serialized);
     expect(restored.state.moveHistory).toHaveLength(1);
     expect(restored.canUndo).toBe(false);
+  });
+
+  it('starts a new snapshot history after restart', () => {
+    const game = new FideGame({ gameId: 'restart-game', players: ['white', 'black'] });
+    expect(game.play(game.legalMoves[0]).ok).toBe(true);
+    expect(game.canUndo).toBe(true);
+
+    game.restart();
+
+    expect(game.toFen()).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+    expect(game.state.moveHistory).toHaveLength(0);
+    expect(game.canUndo).toBe(false);
+  });
+
+  it('restores the previous immutable snapshot with undo', () => {
+    const game = new FideGame({ gameId: 'undo-game', players: ['white', 'black'] });
+    const initialFen = game.toFen();
+    const move = game.legalMoves[0];
+
+    expect(game.play(move).ok).toBe(true);
+    expect(game.toFen()).not.toBe(initialFen);
+    expect(game.undo()).toBe(true);
+
+    expect(game.toFen()).toBe(initialFen);
+    expect(game.state.moveHistory).toHaveLength(0);
+    expect(game.undo()).toBe(false);
   });
 });
 

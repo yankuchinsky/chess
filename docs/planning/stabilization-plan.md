@@ -37,12 +37,12 @@ pnpm build
 
 ## Этап 2. Стабилизация API
 
-- [ ] Зафиксировать публичный API `FideGame`.
-- [ ] Зафиксировать API `FideChessRuleSet`.
-- [ ] Документировать `FideStateMetadata` и `FideMoveMetadata`.
-- [ ] Проверить, что playground не использует внутренние переходы `RuleSet` напрямую.
-- [ ] Добавить тесты успешных и отклонённых действий `FideGame`.
-- [ ] Зафиксировать поведение `undo`, `restart`, `loadFen` и `loadSerialized`.
+- [x] Зафиксировать публичный API `FideGame`.
+- [x] Зафиксировать API `FideChessRuleSet`.
+- [x] Документировать `FideStateMetadata` и `FideMoveMetadata`.
+- [x] Проверить, что playground не использует внутренние переходы `RuleSet` напрямую.
+- [x] Добавить тесты успешных и отклонённых действий `FideGame`.
+- [x] Зафиксировать поведение `undo`, `restart`, `loadFen` и `loadSerialized`.
 
 ## Этап 3. Корректность правил
 
