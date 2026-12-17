@@ -380,6 +380,18 @@ describe('FideGame facade', () => {
     expect(game.toFen()).toBe('8/8/8/8/8/8/4K3/7k w - - 12 34');
     expect(game.canUndo).toBe(false);
   });
+
+  it('round-trips a complete state through stable serialization', () => {
+    const game = new FideGame({ gameId: 'serialization-game', players: ['white', 'black'] });
+    game.play(game.legalMoves[0]);
+    const serialized = game.serialize();
+    const restored = new FideGame({ gameId: 'restored-game', players: ['white', 'black'] });
+    restored.loadSerialized(serialized);
+
+    expect(restored.serialize()).toBe(serialized);
+    expect(restored.state.moveHistory).toHaveLength(1);
+    expect(restored.canUndo).toBe(false);
+  });
 });
 
 describe('FideChessRuleSet checkmate', () => {

@@ -1,6 +1,7 @@
 import { RectangularTopology, legalMoves, playMove } from '@chess-kernel/core';
 import type { EntityId, GameState, Move, MoveOutcome, PlayerId, Topology } from '@chess-kernel/core';
 import { FideChessRuleSet } from './index';
+import { deserializeFideState, serializeFideState } from './serialization';
 
 export interface FideGameOptions {
   readonly gameId?: EntityId;
@@ -44,6 +45,15 @@ export class FideGame {
 
   loadFen(fen: string): void {
     this.current = this.rules.fromFen(fen, this.gameId, this.players, this.topology);
+    this.snapshots = [this.current];
+  }
+
+  serialize(): string {
+    return serializeFideState(this.current);
+  }
+
+  loadSerialized(serialized: string): void {
+    this.current = deserializeFideState(serialized, this.topology);
     this.snapshots = [this.current];
   }
 

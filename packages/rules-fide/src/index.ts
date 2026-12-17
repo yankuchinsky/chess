@@ -579,3 +579,5 @@ export const fideChess = new FideChessRuleSet();
 
 export { FideGame } from './game';
 export type { FideGameOptions } from './game';
+export { deserializeFideState, serializeFideState } from './serialization';
+export type { SerializedFideState } from './serialization';
