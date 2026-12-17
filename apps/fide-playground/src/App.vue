@@ -29,7 +29,13 @@ const isTarget = (file: number, rank: number) => selectedMoves.value.some((move)
 function clickCell(file: number, rank: number) {
   if (state.value.phase === 'finished') return;
   const piece = pieceAt(file, rank);
-  const targetMove = selectedMoves.value.find((move) => move.to.coords[0] === file && move.to.coords[1] === rank);
+  const targetMoves = selectedMoves.value.filter((move) => move.to.coords[0] === file && move.to.coords[1] === rank);
+  let targetMove = targetMoves[0];
+  if (targetMoves.length > 1) {
+    const choice = (window.prompt('Превращение: q — ферзь, r — ладья, b — слон, n — конь', 'q') ?? 'q').toLowerCase();
+    const types: Record<string, string> = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' };
+    targetMove = targetMoves.find((move) => (move.metadata as { promotion?: string } | undefined)?.promotion === types[choice]);
+  }
   if (targetMove) {
     const outcome = playMove(rules, state.value, targetMove);
     if (outcome.ok) state.value = outcome.state;
