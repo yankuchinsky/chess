@@ -185,7 +185,7 @@ export class FideChessRuleSet implements RuleSet {
 
     if (piece.type === PIECE_TYPES.PAWN && (move.to.coords[1] === 0 || move.to.coords[1] === 7)) {
       const promotion = moveMetadata?.kind === 'promotion' ? moveMetadata.promotion : undefined;
-      if (!promotion || promotion === PIECE_TYPES.KING || promotion === PIECE_TYPES.PAWN) return null;
+      if (!promotion) return null;
       const removed = removePieceFromBoard(resultBoard, piece.id);
       if (!removed) return null;
       const promoted = placePieceOnBoard(removed.board, transformPiece(piece, promotion), move.to);
@@ -227,7 +227,7 @@ export class FideChessRuleSet implements RuleSet {
   /** Implements the standard automatic dead-material cases. */
   isInsufficientMaterial(state: GameState): boolean {
     const pieces = [...state.board.pieces.values()].filter((piece) => piece.type !== PIECE_TYPES.KING);
-    if (pieces.some((piece) => [PIECE_TYPES.PAWN, PIECE_TYPES.ROOK, PIECE_TYPES.QUEEN].includes(piece.type as FidePieceType))) return false;
+    if (pieces.some((piece) => ([PIECE_TYPES.PAWN, PIECE_TYPES.ROOK, PIECE_TYPES.QUEEN] as readonly FidePieceType[]).includes(piece.type))) return false;
     if (pieces.length === 0) return true;
     if (pieces.length === 1) return pieces[0].type === PIECE_TYPES.BISHOP || pieces[0].type === PIECE_TYPES.KNIGHT;
     if (pieces.length !== 2 || pieces.some((piece) => piece.type !== PIECE_TYPES.BISHOP)) return false;
