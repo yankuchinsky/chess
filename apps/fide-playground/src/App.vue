@@ -15,11 +15,19 @@ const glyphs: Record<string, string> = {
 const newGame = () => rules.createInitialState('playground-game', players, topology);
 const state = shallowRef<GameState>(newGame());
 const selectedPieceId = shallowRef<string | null>(null);
-const cells = computed(() => topology.getAllPositions().slice().reverse());
+const cells = computed(() => Array.from({ length: 8 }, (_, row) => {
+  const rank = 7 - row;
+  return Array.from({ length: 8 }, (_, file) => createPosition(file, rank));
+}).flat());
 const selectedMoves = computed(() => selectedPieceId.value ? legalMoves(rules, state.value).filter((move) => move.pieceId === selectedPieceId.value) : []);
 const currentPlayerInCheck = computed(() => rules.isInCheck(state.value, state.value.currentPlayer));
+const resultText = computed(() => {
+  const result = state.value.result;
+  if (!result) return '';
+  return 'winner' in result ? `Мат: ${result.winner} победил` : `Ничья: ${result.reason}`;
+});
 const status = computed(() => state.value.phase === 'finished'
-  ? 'Партия завершена'
+  ? resultText.value || 'Партия завершена'
   : `Ход: ${state.value.currentPlayer} · Легальных ходов: ${legalMoves(rules, state.value).length}`);
 const pieceAt = (file: number, rank: number) => getPieceAt(state.value.board, createPosition(file, rank));
 const coordinate = (file: number, rank: number) => `${files[file]}${rank + 1}`;
@@ -72,7 +80,8 @@ function reset() {
       </div>
       <aside class="panel">
         <h2>Состояние партии</h2>
-        <p v-if="currentPlayerInCheck" class="warning">{{ state.currentPlayer }} под шахом</p>
+        <p v-if="resultText" class="warning">{{ resultText }}</p>
+        <p v-else-if="currentPlayerInCheck" class="warning">{{ state.currentPlayer }} под шахом</p>
         <p v-else>Выбери фигуру, чтобы увидеть доступные клетки.</p>
         <dl><dt>Партия</dt><dd>{{ state.id }}</dd><dt>Фаза</dt><dd>{{ state.phase }}</dd><dt>Фигур на доске</dt><dd>{{ state.board.pieces.size }}</dd><dt>Выбрано ходов</dt><dd>{{ selectedMoves.length }}</dd></dl>
         <h3>История ходов</h3>
