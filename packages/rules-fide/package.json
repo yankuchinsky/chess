@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit --pretty false",
     "dev": "tsc --watch",
     "test": "vitest run",
+    "bench": "vitest bench",
     "test:watch": "vitest"
   },
   "keywords": ["chess", "ruleset", "fide", "chess-kernel"],

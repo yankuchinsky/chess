@@ -743,6 +743,45 @@ describe('Fide state and formats', () => {
   })
 })
 
+describe('Fide board invariants', () => {
+  it('keeps cells and pieces synchronized after legal moves', () => {
+    const rules = new FideChessRuleSet()
+    const topology = new RectangularTopology(8, 8)
+    let state = rules.createInitialState('invariant-game', ['white', 'black'], topology)
+
+    const assertBoardInvariants = () => {
+      expect(validateBoard(state.board)).toEqual([])
+      expect(state.board.cells.size).toBe(64)
+      for (const cell of state.board.cells.values()) {
+        expect(state.board.topology.isValidPosition(cell.position)).toBe(true)
+        if (cell.piece) expect(state.board.pieces.get(cell.piece.id)).toBe(cell.piece)
+      }
+      for (const [pieceId, piece] of state.board.pieces) {
+        expect([...state.board.cells.values()].some((cell) => cell.piece?.id === pieceId)).toBe(true)
+        expect(piece.id).toBe(pieceId)
+      }
+    }
+
+    assertBoardInvariants()
+    for (const whiteMove of legalMoves(rules, state)) {
+      const afterWhite = playMove(rules, state, whiteMove)
+      expect(afterWhite.ok).toBe(true)
+      if (!afterWhite.ok) continue
+      state = afterWhite.state
+      assertBoardInvariants()
+      break
+    }
+    for (const blackMove of legalMoves(rules, state)) {
+      const afterBlack = playMove(rules, state, blackMove)
+      expect(afterBlack.ok).toBe(true)
+      if (!afterBlack.ok) continue
+      state = afterBlack.state
+      assertBoardInvariants()
+      break
+    }
+  })
+})
+
 describe('FideChessRuleSet move authenticity', () => {
   it('rejects forged move ids and metadata', () => {
     const rules = new FideChessRuleSet()
