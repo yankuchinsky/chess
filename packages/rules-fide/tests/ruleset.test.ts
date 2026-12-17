@@ -1,4 +1,4 @@
-import { Move, RectangularTopology, createBoard, createGameState, createPiece, createPosition, getOccupiedPositions, legalMoves, playMove, validateBoard } from '@chess-kernel/core';
+import { Move, RectangularTopology, createBoard, createGameState, createPiece, createPosition, getOccupiedPositions, getPieceAt, legalMoves, playMove, validateBoard } from '@chess-kernel/core';
 import { FideChessRuleSet, PIECE_TYPES } from '../src/index';
 
 describe('FideChessRuleSet stage 0', () => {
@@ -143,5 +143,75 @@ describe('FideChessRuleSet stage 2 king safety', () => {
     );
 
     expect(legalMoves(rules, state).some((move) => move.pieceId === 'white-knight')).toBe(false);
+  });
+});
+
+describe('FideChessRuleSet promotion', () => {
+  const rules = new FideChessRuleSet();
+  const topology = new RectangularTopology(8, 8);
+
+  it('generates four promotion choices and replaces the pawn', () => {
+    const board = createBoard(topology, [
+      { piece: createPiece('white-king', PIECE_TYPES.KING, 'white'), position: createPosition(4, 0) },
+      { piece: createPiece('black-king', PIECE_TYPES.KING, 'black'), position: createPosition(4, 7) },
+      { piece: createPiece('white-pawn', PIECE_TYPES.PAWN, 'white'), position: createPosition(0, 6) }
+    ]);
+    const state = createGameState('promotion-game', board, ['white', 'black'], 'white');
+    const moves = legalMoves(rules, state).filter((move) => move.pieceId === 'white-pawn');
+
+    expect(moves).toHaveLength(4);
+    expect(moves.map((move) => (move.metadata as { promotion?: string }).promotion)).toEqual([
+      PIECE_TYPES.QUEEN, PIECE_TYPES.ROOK, PIECE_TYPES.BISHOP, PIECE_TYPES.KNIGHT
+    ]);
+
+    const queenMove = moves.find((move) => (move.metadata as { promotion?: string }).promotion === PIECE_TYPES.QUEEN);
+    expect(queenMove).toBeDefined();
+    if (!queenMove) return;
+    const outcome = playMove(rules, state, queenMove);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(getPieceAt(outcome.state.board, createPosition(0, 7))?.type).toBe(PIECE_TYPES.QUEEN);
+    expect(outcome.state.board.pieces.get('white-pawn')?.type).toBe(PIECE_TYPES.QUEEN);
+  });
+});
+
+describe('FideChessRuleSet en passant', () => {
+  const rules = new FideChessRuleSet();
+  const topology = new RectangularTopology(8, 8);
+
+  it('creates an en passant target after a double pawn move', () => {
+    const state = rules.createInitialState('double-step-game', ['white', 'black'], topology);
+    const move = legalMoves(rules, state).find((candidate) => candidate.pieceId === 'p1-pawn-4' && candidate.to.coords[1] === 3);
+    expect(move).toBeDefined();
+    if (!move) return;
+    const outcome = playMove(rules, state, move);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect((outcome.state.metadata as { enPassantTarget?: { coords: readonly number[] } }).enPassantTarget?.coords).toEqual([4, 2]);
+  });
+
+  it('captures the adjacent pawn and expires the target after one move', () => {
+    const board = createBoard(topology, [
+      { piece: createPiece('white-king', PIECE_TYPES.KING, 'white'), position: createPosition(4, 0) },
+      { piece: createPiece('black-king', PIECE_TYPES.KING, 'black'), position: createPosition(4, 7) },
+      { piece: createPiece('white-pawn', PIECE_TYPES.PAWN, 'white'), position: createPosition(4, 4) },
+      { piece: createPiece('black-pawn', PIECE_TYPES.PAWN, 'black'), position: createPosition(3, 4) }
+    ]);
+    const state = createGameState('en-passant-game', board, ['white', 'black'], 'white', {
+      castlingRights: new Set(),
+      enPassantTarget: createPosition(3, 5),
+      halfmoveClock: 0,
+      positionHistory: []
+    });
+    const move = legalMoves(rules, state).find((candidate) => candidate.metadata && (candidate.metadata as { kind?: string }).kind === 'en-passant');
+    expect(move).toBeDefined();
+    if (!move) return;
+    const outcome = playMove(rules, state, move);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(getPieceAt(outcome.state.board, createPosition(3, 5))?.id).toBe('white-pawn');
+    expect(getPieceAt(outcome.state.board, createPosition(3, 4))).toBeUndefined();
+    expect(outcome.state.captured.map((piece) => piece.id)).toEqual(['black-pawn']);
+    expect((outcome.state.metadata as { enPassantTarget?: unknown }).enPassantTarget).toBeUndefined();
   });
 });

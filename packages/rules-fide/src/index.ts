@@ -18,7 +18,10 @@ import {
   createPiece,
   getPieceAt,
   getPositionOf,
-  movePieceOnBoard
+  movePieceOnBoard,
+  placePieceOnBoard,
+  removePieceFromBoard,
+  transformPiece
 } from '@chess-kernel/core';
 
 export const PIECE_TYPES = {
@@ -121,8 +124,20 @@ export class FideChessRuleSet implements RuleSet {
 
       for (const to of this.generateTargets(state, piece, from)) {
         const captured = getPieceAt(state.board, to);
-        const metadata: FideMoveMetadata = { kind: 'normal', capturedPieceId: captured?.id };
-        moves.push(createMove(this.moveId(pieceId, from, to), pieceId, from, to, metadata));
+        const reachesPromotionRank = piece.type === PIECE_TYPES.PAWN && (to.coords[1] === 0 || to.coords[1] === 7);
+        const enPassantCapture = this.enPassantCapture(state, piece, to);
+        const promotionTypes: readonly (FidePieceType | undefined)[] = reachesPromotionRank
+          ? [PIECE_TYPES.QUEEN, PIECE_TYPES.ROOK, PIECE_TYPES.BISHOP, PIECE_TYPES.KNIGHT]
+          : [undefined];
+        for (const promotion of promotionTypes) {
+          const metadata: FideMoveMetadata = reachesPromotionRank
+            ? { kind: 'promotion', promotion: promotion as Exclude<FidePieceType, 'king' | 'pawn'>, capturedPieceId: captured?.id }
+            : enPassantCapture
+              ? { kind: 'en-passant', capturedPieceId: enPassantCapture.id }
+            : { kind: 'normal', capturedPieceId: captured?.id };
+          const suffix = reachesPromotionRank ? `:${promotion}` : enPassantCapture ? ':en-passant' : '';
+          moves.push(createMove(`${this.moveId(pieceId, from, to)}${suffix}`, pieceId, from, to, metadata));
+        }
       }
     }
     return Object.freeze(moves.filter((move) => !this.leavesKingInCheck(state, move, player)));
@@ -132,16 +147,44 @@ export class FideChessRuleSet implements RuleSet {
     const piece = state.board.pieces.get(move.pieceId);
     if (!piece || !getPositionOf(state.board, move.pieceId)) return null;
 
+    const moveMetadata = move.metadata as FideMoveMetadata | undefined;
+    const expectedEnPassant = this.enPassantCapture(state, piece, move.to);
+    if (expectedEnPassant && (moveMetadata?.kind !== 'en-passant' || moveMetadata.capturedPieceId !== expectedEnPassant.id)) return null;
+    if (moveMetadata?.kind === 'en-passant' && !expectedEnPassant) return null;
+
     const mutation = movePieceOnBoard(state.board, move.pieceId, move.to);
     if (!mutation) return null;
 
+    let resultBoard = mutation.board;
+    let captured = mutation.captured ? [mutation.captured] : [];
+
+    if (moveMetadata?.kind === 'en-passant') {
+      const expected = expectedEnPassant;
+      if (!expected || expected.id !== moveMetadata.capturedPieceId) return null;
+      const removed = removePieceFromBoard(resultBoard, expected.id);
+      if (!removed) return null;
+      resultBoard = removed.board;
+      captured = [expected];
+    }
+
+    if (piece.type === PIECE_TYPES.PAWN && (move.to.coords[1] === 0 || move.to.coords[1] === 7)) {
+      const promotion = moveMetadata?.kind === 'promotion' ? moveMetadata.promotion : undefined;
+      if (!promotion || promotion === PIECE_TYPES.KING || promotion === PIECE_TYPES.PAWN) return null;
+      const removed = removePieceFromBoard(resultBoard, piece.id);
+      if (!removed) return null;
+      const promoted = placePieceOnBoard(removed.board, transformPiece(piece, promotion), move.to);
+      if (!promoted) return null;
+      resultBoard = promoted;
+    }
+
     const previous = state.metadata as FideStateMetadata | undefined;
-    const captured = mutation.captured ? [mutation.captured] : [];
+    const pawnDoubleStep = piece.type === PIECE_TYPES.PAWN && Math.abs(move.to.coords[1] - move.from.coords[1]) === 2;
     return {
-      board: mutation.board,
+      board: resultBoard,
       captured,
       metadata: {
         castlingRights: previous?.castlingRights ?? new Set<CastlingRight>(),
+        enPassantTarget: pawnDoubleStep ? pos(move.from.coords[0], (move.from.coords[1] + move.to.coords[1]) / 2) : undefined,
         halfmoveClock: piece.type === PIECE_TYPES.PAWN || captured.length > 0 ? 0 : (previous?.halfmoveClock ?? 0) + 1,
         positionHistory: previous?.positionHistory ?? []
       },
@@ -264,7 +307,24 @@ export class FideChessRuleSet implements RuleSet {
       const target = getPieceAt(state.board, pos(targetFile, oneStep));
       if (target && target.owner !== piece.owner) targets.push(pos(targetFile, oneStep));
     }
+
+    const enPassantTarget = (state.metadata as FideStateMetadata | undefined)?.enPassantTarget;
+    if (enPassantTarget && enPassantTarget.coords[1] === oneStep && Math.abs(enPassantTarget.coords[0] - file) === 1 && !getPieceAt(state.board, enPassantTarget)) {
+      const captured = getPieceAt(state.board, pos(enPassantTarget.coords[0], rank));
+      if (captured && captured.owner !== piece.owner && captured.type === PIECE_TYPES.PAWN) targets.push(enPassantTarget);
+    }
     return targets;
+  }
+
+  private enPassantCapture(state: GameState, piece: Piece, target: Position): Piece | undefined {
+    if (piece.type !== PIECE_TYPES.PAWN) return undefined;
+    const metadata = state.metadata as FideStateMetadata | undefined;
+    const enPassantTarget = metadata?.enPassantTarget;
+    if (!enPassantTarget || enPassantTarget.coords[0] !== target.coords[0] || enPassantTarget.coords[1] !== target.coords[1]) return undefined;
+    const from = getPositionOf(state.board, piece.id);
+    if (!from || Math.abs(target.coords[0] - from.coords[0]) !== 1 || getPieceAt(state.board, target)) return undefined;
+    const captured = getPieceAt(state.board, pos(target.coords[0], from.coords[1]));
+    return captured?.owner !== piece.owner && captured?.type === PIECE_TYPES.PAWN ? captured : undefined;
   }
 
   private deltasFor(type: string): readonly Delta[] {
