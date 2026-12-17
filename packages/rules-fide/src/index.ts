@@ -38,6 +38,7 @@ export type FidePieceType = (typeof PIECE_TYPES)[keyof typeof PIECE_TYPES];
 export type CastlingRight = 'K' | 'Q' | 'k' | 'q';
 
 export interface FideStateMetadata {
+  readonly [key: string]: unknown;
   readonly castlingRights: ReadonlySet<CastlingRight>;
   readonly enPassantTarget?: Position;
   readonly halfmoveClock: number;
@@ -46,6 +47,7 @@ export interface FideStateMetadata {
 }
 
 export interface FideMoveMetadata {
+  readonly [key: string]: unknown;
   readonly kind: 'normal' | 'castle' | 'en-passant' | 'promotion';
   readonly side?: 'king' | 'queen';
   readonly promotion?: Exclude<FidePieceType, 'king' | 'pawn'>;
@@ -205,7 +207,7 @@ export class FideChessRuleSet implements RuleSet {
     const preview: GameState = Object.freeze({
       ...state,
       board: resultBoard,
-      currentPlayer: nextPlayer(state),
+      currentPlayer: nextPlayer(state) as PlayerId,
       metadata: nextMetadata
     });
     return {
@@ -227,7 +229,7 @@ export class FideChessRuleSet implements RuleSet {
   /** Implements the standard automatic dead-material cases. */
   isInsufficientMaterial(state: GameState): boolean {
     const pieces = [...state.board.pieces.values()].filter((piece) => piece.type !== PIECE_TYPES.KING);
-    if (pieces.some((piece) => ([PIECE_TYPES.PAWN, PIECE_TYPES.ROOK, PIECE_TYPES.QUEEN] as readonly FidePieceType[]).includes(piece.type))) return false;
+    if (pieces.some((piece) => ([PIECE_TYPES.PAWN, PIECE_TYPES.ROOK, PIECE_TYPES.QUEEN] as readonly FidePieceType[]).includes(piece.type as FidePieceType))) return false;
     if (pieces.length === 0) return true;
     if (pieces.length === 1) return pieces[0].type === PIECE_TYPES.BISHOP || pieces[0].type === PIECE_TYPES.KNIGHT;
     if (pieces.length !== 2 || pieces.some((piece) => piece.type !== PIECE_TYPES.BISHOP)) return false;
@@ -301,7 +303,7 @@ export class FideChessRuleSet implements RuleSet {
   positionKey(state: GameState): string {
     const pieces = [...state.board.cells.entries()]
       .filter(([, cell]) => Boolean(cell.piece))
-      .map(([square, cell]) => {
+      .map(([square, cell]): readonly [string, number, string] => {
         const piece = cell.piece!;
         return [square, state.players.indexOf(piece.owner), piece.type];
       })
