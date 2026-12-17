@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { createPosition, getPieceAt } from '@chess-kernel/core'
-import type { GameState } from '@chess-kernel/core'
+import type { GameState, Move } from '@chess-kernel/core'
 import ChessBoard from './components/ChessBoard.vue'
 import DebugPanel from './components/DebugPanel.vue'
 import FenControls from './components/FenControls.vue'
@@ -46,7 +46,7 @@ function clickCell(file: number, rank: number) {
   const targetMoves = selectedMoves.value.filter(
     (move) => move.to.coords[0] === file && move.to.coords[1] === rank
   )
-  let targetMove = targetMoves[0]
+  let targetMove: Move | undefined = targetMoves[0]
   if (targetMoves.length > 1) {
     const choice = (
       window.prompt(
