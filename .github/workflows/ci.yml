@@ -41,7 +41,7 @@ jobs:
           pnpm config list
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm --dir "$GITHUB_WORKSPACE" install --frozen-lockfile
 
       - name: Typecheck
         run: pnpm typecheck
