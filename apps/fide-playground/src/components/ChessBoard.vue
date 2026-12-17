@@ -8,6 +8,8 @@ const props = defineProps<{
   state: GameState
   selectedPieceId: string | null
   legalMoves: readonly Move[]
+  showCoordinates: boolean
+  useUnicode: boolean
 }>()
 const emit = defineEmits<{ 'cell-click': [file: number, rank: number] }>()
 const cells = computed(() =>
@@ -42,14 +44,16 @@ const isTarget = (file: number, rank: number) =>
       @click="emit('cell-click', cell.coords[0], cell.coords[1])"
     >
       <span v-if="pieceAt(cell.coords[0], cell.coords[1])" class="piece">{{
-        PIECE_GLYPHS[
+        props.useUnicode ? PIECE_GLYPHS[
           `${pieceAt(cell.coords[0], cell.coords[1])?.owner}:${pieceAt(cell.coords[0], cell.coords[1])?.type}`
-        ]
+        ] : pieceAt(cell.coords[0], cell.coords[1])?.type.slice(0, 1).toUpperCase()
       }}</span>
       <span
         v-if="isTarget(cell.coords[0], cell.coords[1])"
         class="target-dot"
       />
+      <span v-if="props.showCoordinates && cell.coords[0] === 0" class="rank-label">{{ cell.coords[1] + 1 }}</span>
+      <span v-if="props.showCoordinates && cell.coords[1] === 0" class="file-label">{{ coordinate(cell.coords[0], cell.coords[1]).slice(0, 1) }}</span>
     </button>
   </div>
 </template>
@@ -105,4 +109,7 @@ const isTarget = (file: number, rank: number) =>
   border-radius: 50%;
   background: #5b3b26aa;
 }
+.rank-label, .file-label { position: absolute; z-index: 2; color: #4a3524aa; font: 700 .7rem ui-monospace, monospace; }
+.rank-label { top: 4px; left: 5px; }
+.file-label { right: 5px; bottom: 3px; }
 </style>

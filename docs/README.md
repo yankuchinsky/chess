@@ -11,6 +11,7 @@
 5. [Анализ проекта](analysis/2026-12-15-project-audit.md) — подробный разбор состояния и обоснование плана.
 6. [План `fide-playground`](planning/fide-playground-plan.md) — план визуального тестового стенда.
 7. [Metadata FIDE](planning/fide-metadata.md) — контракт состояния правил FIDE.
+8. [План стабилизации](planning/stabilization-plan.md) — проверки перед дальнейшим расширением.
 
 Архитектурные решения находятся в [decisions/](decisions/README.md).
 

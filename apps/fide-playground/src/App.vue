@@ -14,6 +14,10 @@ const { game, state, play, undo: undoGame, restart, loadFen } = useFideGame()
 const selectedPieceId = shallowRef<string | null>(null)
 const fenInput = ref(game.toFen())
 const fenError = ref('')
+const showCoordinates = ref(true)
+const useUnicode = ref(true)
+const showDebug = ref(true)
+const copyMessage = ref('')
 const selectedMoves = computed(() =>
   selectedPieceId.value ? game.movesForPiece(selectedPieceId.value) : []
 )
@@ -31,6 +35,7 @@ const currentFen = computed(() => {
   state.value
   return game.toFen()
 })
+const stateJson = computed(() => JSON.stringify(state.value, (_key, value) => value instanceof Map ? Object.fromEntries(value) : value instanceof Set ? [...value] : value, 2))
 const pieceAt = (file: number, rank: number) =>
   getPieceAt(state.value.board, createPosition(file, rank))
 const isInCheck = (player: string) => game.isInCheck(player)
@@ -102,6 +107,22 @@ function loadTestPosition(fen: string) {
   fenInput.value = fen
   loadPosition()
 }
+
+async function copyText(value: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(value)
+    copyMessage.value = `${label} скопирован`
+    window.setTimeout(() => { copyMessage.value = '' }, 1800)
+  } catch { copyMessage.value = 'Не удалось скопировать' }
+}
+
+function handleShortcut(event: KeyboardEvent) {
+  if (!(event.ctrlKey || event.metaKey) || !event.altKey) return
+  if (event.key.toLowerCase() === 'r') { event.preventDefault(); reset() }
+  if (event.key.toLowerCase() === 'z') { event.preventDefault(); undo() }
+}
+
+window.addEventListener('keydown', handleShortcut)
 </script>
 
 <template>
@@ -118,6 +139,9 @@ function loadTestPosition(fen: string) {
         />
       </div>
       <div class="actions">
+        <button class="button" type="button" @click="showCoordinates = !showCoordinates">Координаты: {{ showCoordinates ? 'вкл' : 'выкл' }}</button>
+        <button class="button" type="button" @click="useUnicode = !useUnicode">Фигуры: {{ useUnicode ? 'Unicode' : 'текст' }}</button>
+        <button class="button" type="button" @click="showDebug = !showDebug">Debug: {{ showDebug ? 'вкл' : 'выкл' }}</button>
         <button
           class="button"
           type="button"
@@ -135,9 +159,11 @@ function loadTestPosition(fen: string) {
         :state="state"
         :selected-piece-id="selectedPieceId"
         :legal-moves="selectedMoves"
+        :show-coordinates="showCoordinates"
+        :use-unicode="useUnicode"
         @cell-click="clickCell"
       />
-      <aside class="panel">
+      <aside v-if="showDebug" class="panel">
         <DebugPanel
           :state="state"
           :selected-piece-id="selectedPieceId"
@@ -151,6 +177,8 @@ function loadTestPosition(fen: string) {
           @current="useCurrentFen"
         />
         <TestPositions @load="loadTestPosition" />
+        <div class="copy-actions"><button class="small-button" type="button" @click="copyText(currentFen, 'FEN')">Копировать FEN</button><button class="small-button" type="button" @click="copyText(stateJson, 'JSON')">Копировать JSON</button></div>
+        <p v-if="copyMessage" class="copy-message">{{ copyMessage }}</p>
       </aside>
     </section>
   </main>
@@ -227,6 +255,8 @@ h1 {
   border-radius: 18px;
   background: #fffaf1;
 }
+.copy-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.copy-message { color: #39734a !important; font-weight: 700; }
 .panel h2 {
   margin-top: 0;
 }
