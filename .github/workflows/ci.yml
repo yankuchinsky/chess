@@ -26,6 +26,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      - name: Verify checkout
+        run: |
+          pwd
+          git rev-parse HEAD
+          ls -la
+          test -f pnpm-lock.yaml
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
