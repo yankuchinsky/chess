@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { getPositionOf, validateBoard } from '@chess-kernel/core'
 import type { GameState, Move } from '@chess-kernel/core'
-import { coordinate } from '../chess/pieces'
+import { coordinate } from '@chess/vue-chess-board'
 
 const props = defineProps<{
   state: GameState

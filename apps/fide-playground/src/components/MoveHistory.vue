@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Move } from '@chess-kernel/core'
-import { coordinate } from '../chess/pieces'
+import { coordinate } from '@chess/vue-chess-board'
 const props = defineProps<{ moves: readonly Move[] }>()
 </script>
 
