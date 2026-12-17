@@ -1,0 +1,10 @@
+{
+  "extends": "../../apps/fide-playground/tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@chess-kernel/core": ["../../chess-kernel/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue"]
+}

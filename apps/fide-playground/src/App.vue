@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { createPosition, getPieceAt } from '@chess-kernel/core'
 import type { GameState, Move } from '@chess-kernel/core'
-import ChessBoard from './components/ChessBoard.vue'
+import { VueChessBoard as ChessBoard } from '@chess/vue-chess-board'
 import DebugPanel from './components/DebugPanel.vue'
 import FenControls from './components/FenControls.vue'
 import GameStatus from './components/GameStatus.vue'

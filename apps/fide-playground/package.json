@@ -13,6 +13,7 @@
     "@chess-kernel/core": "workspace:*",
     "@chess-kernel/rules-fide": "workspace:*",
     "@chess-kernel/notation-pgn": "workspace:*",
+    "@chess/vue-chess-board": "workspace:*",
     "vue": "^3.5.0"
   },
   "devDependencies": {

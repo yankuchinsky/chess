@@ -15,7 +15,8 @@
     "paths": {
       "@chess-kernel/core": ["../../chess-kernel/src/index.ts"],
       "@chess-kernel/rules-fide": ["../../packages/rules-fide/src/index.ts"],
-      "@chess-kernel/notation-pgn": ["../../packages/notation-pgn/src/index.ts"]
+      "@chess-kernel/notation-pgn": ["../../packages/notation-pgn/src/index.ts"],
+      "@chess/vue-chess-board": ["../../packages/vue-chess-board/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"]

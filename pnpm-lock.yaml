@@ -196,6 +196,9 @@ importers:
       '@chess-kernel/notation-pgn':
         specifier: workspace:*
         version: link:../../packages/notation-pgn
+      '@chess/vue-chess-board':
+        specifier: workspace:*
+        version: link:../../packages/vue-chess-board
       vue:
         specifier: ^3.5.0
         version: 3.5.47(typescript@5.9.3)
@@ -246,6 +249,25 @@ importers:
       vitest:
         specifier: ^1.4.0
         version: 1.6.1(@types/node@20.19.43)
+
+  packages/vue-chess-board:
+    dependencies:
+      '@chess-kernel/core':
+        specifier: workspace:*
+        version: link:../../chess-kernel
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^5.2.0
+        version: 5.2.4(vite@6.4.6(@types/node@20.19.43))(vue@3.5.47(typescript@5.9.3))
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+      vue:
+        specifier: ^3.5.0
+        version: 3.5.47(typescript@5.9.3)
+      vue-tsc:
+        specifier: ^2.2.0
+        version: 2.2.12(typescript@5.9.3)
 
 packages:
 
