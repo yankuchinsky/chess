@@ -204,8 +204,27 @@ export class FideChessRuleSet implements RuleSet {
     };
   }
 
-  checkGameOver(_state: GameState): GameResult | null {
-    return null;
+  checkGameOver(state: GameState): GameResult | null {
+    if (this.isInsufficientMaterial(state)) return { draw: true, reason: 'insufficient-material' };
+    if (this.generateMoves(state, state.currentPlayer).length > 0) return null;
+    if (!this.isInCheck(state, state.currentPlayer)) return { draw: true, reason: 'stalemate' };
+    const winner = state.players.find((player) => player !== state.currentPlayer);
+    return winner ? { winner, reason: 'checkmate' } : null;
+  }
+
+  /** Implements the standard automatic dead-material cases. */
+  isInsufficientMaterial(state: GameState): boolean {
+    const pieces = [...state.board.pieces.values()].filter((piece) => piece.type !== PIECE_TYPES.KING);
+    if (pieces.some((piece) => [PIECE_TYPES.PAWN, PIECE_TYPES.ROOK, PIECE_TYPES.QUEEN].includes(piece.type as FidePieceType))) return false;
+    if (pieces.length === 0) return true;
+    if (pieces.length === 1) return pieces[0].type === PIECE_TYPES.BISHOP || pieces[0].type === PIECE_TYPES.KNIGHT;
+    if (pieces.length !== 2 || pieces.some((piece) => piece.type !== PIECE_TYPES.BISHOP)) return false;
+
+    const colors = pieces.map((piece) => {
+      const position = getPositionOf(state.board, piece.id);
+      return position ? (position.coords[0] + position.coords[1]) % 2 : -1;
+    });
+    return colors[0] === colors[1] && colors[0] !== -1;
   }
 
   /** Returns whether the given player's king is attacked in this position. */

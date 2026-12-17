@@ -258,3 +258,59 @@ describe('FideChessRuleSet castling', () => {
     expect(legalMoves(rules, state).some((move) => (move.metadata as { kind?: string }).kind === 'castle')).toBe(false);
   });
 });
+
+describe('FideChessRuleSet checkmate', () => {
+  it('finishes the game when the side to move has no legal response', () => {
+    const rules = new FideChessRuleSet();
+    const topology = new RectangularTopology(8, 8);
+    const board = createBoard(topology, [
+      { piece: createPiece('white-king', PIECE_TYPES.KING, 'white'), position: createPosition(5, 5) },
+      { piece: createPiece('white-queen', PIECE_TYPES.QUEEN, 'white'), position: createPosition(6, 6) },
+      { piece: createPiece('black-king', PIECE_TYPES.KING, 'black'), position: createPosition(7, 7) }
+    ]);
+    const state = createGameState('mate-game', board, ['white', 'black'], 'black');
+
+    expect(rules.isInCheck(state, 'black')).toBe(true);
+    expect(rules.generateMoves(state, 'black')).toHaveLength(0);
+    expect(rules.checkGameOver(state)).toEqual({ winner: 'white', reason: 'checkmate' });
+  });
+
+  it('finishes the game as a draw on stalemate', () => {
+    const rules = new FideChessRuleSet();
+    const topology = new RectangularTopology(8, 8);
+    const board = createBoard(topology, [
+      { piece: createPiece('white-king', PIECE_TYPES.KING, 'white'), position: createPosition(5, 6) },
+      { piece: createPiece('white-queen', PIECE_TYPES.QUEEN, 'white'), position: createPosition(6, 5) },
+      { piece: createPiece('black-king', PIECE_TYPES.KING, 'black'), position: createPosition(7, 7) }
+    ]);
+    const state = createGameState('stalemate-game', board, ['white', 'black'], 'black');
+
+    expect(rules.isInCheck(state, 'black')).toBe(false);
+    expect(rules.generateMoves(state, 'black')).toHaveLength(0);
+    expect(rules.checkGameOver(state)).toEqual({ draw: true, reason: 'stalemate' });
+  });
+
+  it('detects insufficient material without treating two bishops as automatically drawn', () => {
+    const rules = new FideChessRuleSet();
+    const topology = new RectangularTopology(8, 8);
+    const makeState = (...pieces: Array<[string, string, string, number, number]>) => createGameState(
+      'material-game',
+      createBoard(topology, pieces.map(([id, type, owner, file, rank]) => ({ piece: createPiece(id, type, owner), position: createPosition(file, rank) }))),
+      ['white', 'black'],
+      'white'
+    );
+
+    expect(rules.isInsufficientMaterial(makeState(
+      ['wk', PIECE_TYPES.KING, 'white', 4, 0], ['bk', PIECE_TYPES.KING, 'black', 4, 7]
+    ))).toBe(true);
+    expect(rules.isInsufficientMaterial(makeState(
+      ['wk', PIECE_TYPES.KING, 'white', 4, 0], ['wb', PIECE_TYPES.BISHOP, 'white', 2, 2], ['bk', PIECE_TYPES.KING, 'black', 4, 7]
+    ))).toBe(true);
+    expect(rules.isInsufficientMaterial(makeState(
+      ['wk', PIECE_TYPES.KING, 'white', 4, 0], ['wb', PIECE_TYPES.BISHOP, 'white', 2, 2], ['bb', PIECE_TYPES.BISHOP, 'black', 5, 7], ['bk', PIECE_TYPES.KING, 'black', 4, 7]
+    ))).toBe(true);
+    expect(rules.isInsufficientMaterial(makeState(
+      ['wk', PIECE_TYPES.KING, 'white', 4, 0], ['wb1', PIECE_TYPES.BISHOP, 'white', 2, 2], ['wb2', PIECE_TYPES.BISHOP, 'white', 5, 2], ['bk', PIECE_TYPES.KING, 'black', 4, 7]
+    ))).toBe(false);
+  });
+});
