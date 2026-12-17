@@ -1,5 +1,5 @@
 import { Move, RectangularTopology, createBoard, createGameState, createPiece, createPosition, getOccupiedPositions, getPieceAt, legalMoves, playMove, validateBoard } from '@chess-kernel/core';
-import { FideChessRuleSet, PIECE_TYPES } from '../src/index';
+import { FideChessRuleSet, FideGame, PIECE_TYPES } from '../src/index';
 
 describe('FideChessRuleSet stage 0', () => {
   const rules = new FideChessRuleSet();
@@ -352,6 +352,33 @@ describe('FideChessRuleSet move-count policies', () => {
     expect(rules.isFiftyMoveClaimable(with150)).toBe(true);
     expect(rules.isSeventyFiveMoveAutomatic(with150)).toBe(true);
     expect(rules.checkGameOver(with150)).toBeNull();
+  });
+});
+
+describe('FideGame facade', () => {
+  it('owns transitions and supports undo/restart without exposing UI internals', () => {
+    const game = new FideGame({ gameId: 'facade-game', players: ['alice', 'bob'] });
+    const initial = game.state;
+    const move = game.legalMoves.find((candidate) => candidate.pieceId === 'p1-pawn-4' && candidate.to.coords[1] === 3);
+
+    expect(move).toBeDefined();
+    expect(game.movesForPiece('p1-pawn-4')).toHaveLength(2);
+    if (!move) return;
+    expect(game.play(move).ok).toBe(true);
+    expect(game.state.currentPlayer).toBe('bob');
+    expect(game.undo()).toBe(true);
+    expect(game.state).toBe(initial);
+    game.restart();
+    expect(game.state.moveHistory).toHaveLength(0);
+  });
+
+  it('exports and imports FEN through the facade', () => {
+    const game = new FideGame({ gameId: 'fen-game', players: ['white', 'black'] });
+    const initialFen = game.toFen();
+    expect(initialFen).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+    game.loadFen('8/8/8/8/8/8/4K3/7k w - - 12 34');
+    expect(game.toFen()).toBe('8/8/8/8/8/8/4K3/7k w - - 12 34');
+    expect(game.canUndo).toBe(false);
   });
 });
 

@@ -41,6 +41,7 @@ export interface FideStateMetadata {
   readonly castlingRights: ReadonlySet<CastlingRight>;
   readonly enPassantTarget?: Position;
   readonly halfmoveClock: number;
+  readonly fullmoveNumber: number;
   readonly positionHistory: readonly string[];
 }
 
@@ -111,6 +112,7 @@ export class FideChessRuleSet implements RuleSet {
     const state = createGameState(gameId, createBoard(topology, placed), players, players[0], {
       castlingRights: new Set<CastlingRight>(['K', 'Q', 'k', 'q']),
       halfmoveClock: 0,
+      fullmoveNumber: 1,
       positionHistory: []
     });
     return Object.freeze({ ...state, metadata: { ...state.metadata, positionHistory: [this.positionKey(state)] } });
@@ -197,6 +199,7 @@ export class FideChessRuleSet implements RuleSet {
       castlingRights: this.updatedCastlingRights(state, piece, move, captured[0]),
       enPassantTarget: pawnDoubleStep ? pos(move.from.coords[0], (move.from.coords[1] + move.to.coords[1]) / 2) : undefined,
       halfmoveClock: piece.type === PIECE_TYPES.PAWN || captured.length > 0 ? 0 : (previous?.halfmoveClock ?? 0) + 1,
+      fullmoveNumber: (previous?.fullmoveNumber ?? 1) + (state.currentPlayer === state.players[1] ? 1 : 0),
       positionHistory: previous?.positionHistory ?? []
     };
     const preview: GameState = Object.freeze({
@@ -234,6 +237,64 @@ export class FideChessRuleSet implements RuleSet {
       return position ? (position.coords[0] + position.coords[1]) % 2 : -1;
     });
     return colors[0] === colors[1] && colors[0] !== -1;
+  }
+
+  toFen(state: GameState): string {
+    const ranks: string[] = [];
+    for (let rank = 7; rank >= 0; rank--) {
+      let row = '';
+      let empty = 0;
+      for (let file = 0; file < 8; file++) {
+        const piece = getPieceAt(state.board, pos(file, rank));
+        if (!piece) { empty++; continue; }
+        if (empty) { row += empty; empty = 0; }
+        const letter = this.fenLetter(piece.type);
+        row += piece.owner === state.players[0] ? letter.toUpperCase() : letter;
+      }
+      if (empty) row += empty;
+      ranks.push(row);
+    }
+    const metadata = state.metadata as FideStateMetadata | undefined;
+    const rights = [...(metadata?.castlingRights ?? [])].sort().join('') || '-';
+    const enPassant = metadata?.enPassantTarget ? this.algebraic(metadata.enPassantTarget) : '-';
+    const active = state.currentPlayer === state.players[0] ? 'w' : 'b';
+    return `${ranks.join('/')} ${active} ${rights} ${enPassant} ${metadata?.halfmoveClock ?? 0} ${metadata?.fullmoveNumber ?? 1}`;
+  }
+
+  fromFen(fen: string, gameId: EntityId, players: readonly [PlayerId, PlayerId], topology: Topology): GameState {
+    if (topology.id !== this.requiredTopology) throw new Error('FIDE FEN requires an 8x8 topology');
+    const fields = fen.trim().split(/\s+/);
+    if (fields.length !== 6) throw new Error('FEN must contain six fields');
+    const [placement, active, castling, enPassant, halfmove, fullmove] = fields;
+    if (active !== 'w' && active !== 'b') throw new Error('FEN active color must be w or b');
+    const placed: { piece: Piece; position: Position }[] = [];
+    let pieceNumber = 0;
+    const ranks = placement.split('/');
+    if (ranks.length !== 8) throw new Error('FEN placement must contain eight ranks');
+    for (let row = 0; row < 8; row++) {
+      let file = 0;
+      for (const token of ranks[row]) {
+        if (/^[1-8]$/.test(token)) file += Number(token);
+        else {
+          const lower = token.toLowerCase();
+          const type = this.pieceTypeFromFen(lower);
+          if (!type || file >= 8) throw new Error(`Invalid FEN piece: ${token}`);
+          const owner = token === token.toUpperCase() ? players[0] : players[1];
+          placed.push({ piece: createPiece(`fen-${pieceNumber++}`, type, owner), position: pos(file, 7 - row) });
+          file++;
+        }
+      }
+      if (file !== 8) throw new Error('FEN rank does not contain eight squares');
+    }
+    const enPassantTarget = enPassant === '-' ? undefined : this.positionFromAlgebraic(enPassant);
+    const state = createGameState(gameId, createBoard(topology, placed), players, active === 'w' ? players[0] : players[1], {
+      castlingRights: castling === '-' ? new Set<CastlingRight>() : new Set([...castling].filter((right): right is CastlingRight => 'KQkq'.includes(right))),
+      enPassantTarget,
+      halfmoveClock: this.parseNonNegativeInt(halfmove, 'halfmove clock'),
+      fullmoveNumber: Math.max(1, this.parseNonNegativeInt(fullmove, 'fullmove number')),
+      positionHistory: []
+    });
+    return Object.freeze({ ...state, metadata: { ...state.metadata, positionHistory: [this.positionKey(state)] } });
   }
 
   /** Stable position identity for repetition detection. Piece ids are deliberately excluded. */
@@ -481,9 +542,40 @@ export class FideChessRuleSet implements RuleSet {
     }
   }
 
+  private fenLetter(type: string): string {
+    const letters: Record<string, string> = { king: 'k', queen: 'q', rook: 'r', bishop: 'b', knight: 'n', pawn: 'p' };
+    const letter = letters[type];
+    if (!letter) throw new Error(`Cannot encode unknown piece type: ${type}`);
+    return letter;
+  }
+
+  private pieceTypeFromFen(letter: string): FidePieceType | undefined {
+    const types: Record<string, FidePieceType> = { k: PIECE_TYPES.KING, q: PIECE_TYPES.QUEEN, r: PIECE_TYPES.ROOK, b: PIECE_TYPES.BISHOP, n: PIECE_TYPES.KNIGHT, p: PIECE_TYPES.PAWN };
+    return types[letter];
+  }
+
+  private algebraic(position: Position): string {
+    const [file, rank] = position.coords;
+    if (!inside(file, rank)) throw new Error('Position is outside the chess board');
+    return `${String.fromCharCode(97 + file)}${rank + 1}`;
+  }
+
+  private positionFromAlgebraic(value: string): Position {
+    if (!/^[a-h][1-8]$/.test(value)) throw new Error(`Invalid en passant square: ${value}`);
+    return pos(value.charCodeAt(0) - 97, Number(value[1]) - 1);
+  }
+
+  private parseNonNegativeInt(value: string, field: string): number {
+    if (!/^\d+$/.test(value)) throw new Error(`Invalid FEN ${field}: ${value}`);
+    return Number(value);
+  }
+
   private moveId(pieceId: EntityId, from: Position, to: Position): string {
     return `${pieceId}:${from.coords.join(',')}:${to.coords.join(',')}`;
   }
 }
 
 export const fideChess = new FideChessRuleSet();
+
+export { FideGame } from './game';
+export type { FideGameOptions } from './game';
