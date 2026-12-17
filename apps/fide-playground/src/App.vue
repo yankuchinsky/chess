@@ -7,6 +7,7 @@ import DebugPanel from './components/DebugPanel.vue'
 import FenControls from './components/FenControls.vue'
 import GameStatus from './components/GameStatus.vue'
 import MoveHistory from './components/MoveHistory.vue'
+import TestPositions from './components/TestPositions.vue'
 import { useFideGame } from './game/useFideGame'
 
 const { game, state, play, undo: undoGame, restart, loadFen } = useFideGame()
@@ -96,6 +97,11 @@ function useCurrentFen() {
   fenInput.value = currentFen.value
   fenError.value = ''
 }
+
+function loadTestPosition(fen: string) {
+  fenInput.value = fen
+  loadPosition()
+}
 </script>
 
 <template>
@@ -144,6 +150,7 @@ function useCurrentFen() {
           @load="loadPosition"
           @current="useCurrentFen"
         />
+        <TestPositions @load="loadTestPosition" />
       </aside>
     </section>
   </main>
