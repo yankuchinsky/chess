@@ -109,4 +109,39 @@ describe('FideChessRuleSet stage 2 king safety', () => {
     const moves = legalMoves(rules, state);
     expect(moves.some((move) => move.pieceId === 'white-rook')).toBe(false);
   });
+
+  it('never generates a move that captures the opposing king', () => {
+    const state = stateWith(
+      ['white-king', PIECE_TYPES.KING, 'white', 4, 0],
+      ['black-king', PIECE_TYPES.KING, 'black', 4, 7],
+      ['white-rook', PIECE_TYPES.ROOK, 'white', 4, 6]
+    );
+
+    expect(legalMoves(rules, state).some((move) => move.to.coords[0] === 4 && move.to.coords[1] === 7)).toBe(false);
+  });
+
+  it('allows only king responses in a double check', () => {
+    const state = stateWith(
+      ['white-king', PIECE_TYPES.KING, 'white', 4, 0],
+      ['white-rook', PIECE_TYPES.ROOK, 'white', 2, 1],
+      ['black-king', PIECE_TYPES.KING, 'black', 0, 7],
+      ['black-rook', PIECE_TYPES.ROOK, 'black', 4, 7],
+      ['black-bishop', PIECE_TYPES.BISHOP, 'black', 1, 3]
+    );
+
+    const moves = legalMoves(rules, state);
+    expect(rules.isInCheck(state, 'white')).toBe(true);
+    expect(moves.every((move) => move.pieceId === 'white-king')).toBe(true);
+  });
+
+  it('keeps a pinned piece from moving off the attack line', () => {
+    const state = stateWith(
+      ['white-king', PIECE_TYPES.KING, 'white', 4, 0],
+      ['white-knight', PIECE_TYPES.KNIGHT, 'white', 4, 1],
+      ['black-king', PIECE_TYPES.KING, 'black', 0, 7],
+      ['black-rook', PIECE_TYPES.ROOK, 'black', 4, 7]
+    );
+
+    expect(legalMoves(rules, state).some((move) => move.pieceId === 'white-knight')).toBe(false);
+  });
 });

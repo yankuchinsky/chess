@@ -237,7 +237,7 @@ export class FideChessRuleSet implements RuleSet {
         const occupant = getPieceAt(state.board, target);
         if (!occupant) targets.push(target);
         else {
-          if (occupant.owner !== piece.owner) targets.push(target);
+          if (occupant.owner !== piece.owner && occupant.type !== PIECE_TYPES.KING) targets.push(target);
           break;
         }
       }
