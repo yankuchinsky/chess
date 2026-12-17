@@ -18,6 +18,7 @@ import {
   createPiece,
   getPieceAt,
   getPositionOf,
+  nextPlayer,
   movePieceOnBoard,
   placePieceOnBoard,
   removePieceFromBoard,
@@ -107,11 +108,12 @@ export class FideChessRuleSet implements RuleSet {
       add(`p2-${backRank[file]}-${file}`, backRank[file], players[1], file, 7);
     }
 
-    return createGameState(gameId, createBoard(topology, placed), players, players[0], {
+    const state = createGameState(gameId, createBoard(topology, placed), players, players[0], {
       castlingRights: new Set<CastlingRight>(['K', 'Q', 'k', 'q']),
       halfmoveClock: 0,
       positionHistory: []
     });
+    return Object.freeze({ ...state, metadata: { ...state.metadata, positionHistory: [this.positionKey(state)] } });
   }
 
   generateMoves(state: GameState, player: PlayerId): readonly Move[] {
@@ -191,15 +193,22 @@ export class FideChessRuleSet implements RuleSet {
 
     const previous = state.metadata as FideStateMetadata | undefined;
     const pawnDoubleStep = piece.type === PIECE_TYPES.PAWN && Math.abs(move.to.coords[1] - move.from.coords[1]) === 2;
+    const nextMetadata: FideStateMetadata = {
+      castlingRights: this.updatedCastlingRights(state, piece, move, captured[0]),
+      enPassantTarget: pawnDoubleStep ? pos(move.from.coords[0], (move.from.coords[1] + move.to.coords[1]) / 2) : undefined,
+      halfmoveClock: piece.type === PIECE_TYPES.PAWN || captured.length > 0 ? 0 : (previous?.halfmoveClock ?? 0) + 1,
+      positionHistory: previous?.positionHistory ?? []
+    };
+    const preview: GameState = Object.freeze({
+      ...state,
+      board: resultBoard,
+      currentPlayer: nextPlayer(state),
+      metadata: nextMetadata
+    });
     return {
       board: resultBoard,
       captured,
-      metadata: {
-        castlingRights: this.updatedCastlingRights(state, piece, move, captured[0]),
-        enPassantTarget: pawnDoubleStep ? pos(move.from.coords[0], (move.from.coords[1] + move.to.coords[1]) / 2) : undefined,
-        halfmoveClock: piece.type === PIECE_TYPES.PAWN || captured.length > 0 ? 0 : (previous?.halfmoveClock ?? 0) + 1,
-        positionHistory: previous?.positionHistory ?? []
-      },
+      metadata: { ...nextMetadata, positionHistory: [...nextMetadata.positionHistory, this.positionKey(preview)] },
       resetsPlyCounter: piece.type === PIECE_TYPES.PAWN || captured.length > 0
     };
   }
@@ -225,6 +234,56 @@ export class FideChessRuleSet implements RuleSet {
       return position ? (position.coords[0] + position.coords[1]) % 2 : -1;
     });
     return colors[0] === colors[1] && colors[0] !== -1;
+  }
+
+  /** Stable position identity for repetition detection. Piece ids are deliberately excluded. */
+  positionKey(state: GameState): string {
+    const pieces = [...state.board.cells.entries()]
+      .filter(([, cell]) => Boolean(cell.piece))
+      .map(([square, cell]) => {
+        const piece = cell.piece!;
+        return [square, state.players.indexOf(piece.owner), piece.type];
+      })
+      .sort(([a], [b]) => a.localeCompare(b));
+    const metadata = state.metadata as FideStateMetadata | undefined;
+    const enPassant = metadata?.enPassantTarget?.coords ?? null;
+    const castlingRights = [...(metadata?.castlingRights ?? [])].sort();
+    return JSON.stringify({
+      pieces,
+      currentPlayer: state.players.indexOf(state.currentPlayer),
+      castlingRights,
+      enPassant
+    });
+  }
+
+  /** Threefold repetition is claimable, so it is exposed without ending the game automatically. */
+  isThreefoldRepetition(state: GameState): boolean {
+    const key = this.positionKey(state);
+    const history = [...((state.metadata as FideStateMetadata | undefined)?.positionHistory ?? [])];
+    if (history[history.length - 1] !== key) history.push(key);
+    return history.filter((entry) => entry === key).length >= 3;
+  }
+
+  /** Fivefold repetition is detected here; an outer policy decides how to finish the game. */
+  isFivefoldRepetition(state: GameState): boolean {
+    const key = this.positionKey(state);
+    const history = [...((state.metadata as FideStateMetadata | undefined)?.positionHistory ?? [])];
+    if (history[history.length - 1] !== key) history.push(key);
+    return history.filter((entry) => entry === key).length >= 5;
+  }
+
+  /** The 50-move rule is claimable after 100 halfmoves. */
+  isFiftyMoveClaimable(state: GameState): boolean {
+    return this.halfmoveClock(state) >= 100;
+  }
+
+  /** The 75-move rule reaches its automatic-draw threshold after 150 halfmoves. */
+  isSeventyFiveMoveAutomatic(state: GameState): boolean {
+    return this.halfmoveClock(state) >= 150;
+  }
+
+  private halfmoveClock(state: GameState): number {
+    return (state.metadata as FideStateMetadata | undefined)?.halfmoveClock ?? 0;
   }
 
   /** Returns whether the given player's king is attacked in this position. */

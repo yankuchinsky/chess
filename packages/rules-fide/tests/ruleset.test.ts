@@ -282,6 +282,79 @@ describe('FideChessRuleSet halfmove clock', () => {
   });
 });
 
+describe('FideChessRuleSet position keys', () => {
+  it('creates a canonical key without piece ids and records it in history', () => {
+    const rules = new FideChessRuleSet();
+    const topology = new RectangularTopology(8, 8);
+    const state = rules.createInitialState('position-key-game', ['white', 'black'], topology);
+
+    expect(rules.positionKey(state)).toBe((state.metadata as { positionHistory: readonly string[] }).positionHistory[0]);
+
+    const renamedBoard = createBoard(topology, [...state.board.cells.values()]
+      .filter((cell) => cell.piece)
+      .map((cell) => ({
+        piece: createPiece(`renamed-${cell.piece!.id}`, cell.piece!.type, cell.piece!.owner),
+        position: cell.position
+      })));
+    const renamedState = createGameState('different-id', renamedBoard, ['white', 'black'], 'white', state.metadata);
+    expect(rules.positionKey(state)).toBe(rules.positionKey(renamedState));
+
+    const move = legalMoves(rules, state)[0];
+    const outcome = playMove(rules, state, move);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect((outcome.state.metadata as { positionHistory: readonly string[] }).positionHistory).toHaveLength(2);
+  });
+
+  it('detects three occurrences of the current position without auto-finishing', () => {
+    const rules = new FideChessRuleSet();
+    const topology = new RectangularTopology(8, 8);
+    const state = rules.createInitialState('repetition-game', ['white', 'black'], topology);
+    const key = rules.positionKey(state);
+    const repeated = createGameState('repetition-game', state.board, ['white', 'black'], 'white', {
+      ...(state.metadata as Record<string, unknown>),
+      positionHistory: [key, key, key]
+    });
+
+    expect(rules.isThreefoldRepetition(repeated)).toBe(true);
+    expect(rules.checkGameOver(repeated)).toBeNull();
+  });
+
+  it('detects five occurrences for an external automatic-draw policy', () => {
+    const rules = new FideChessRuleSet();
+    const topology = new RectangularTopology(8, 8);
+    const state = rules.createInitialState('fivefold-game', ['white', 'black'], topology);
+    const key = rules.positionKey(state);
+    const repeated = createGameState('fivefold-game', state.board, ['white', 'black'], 'white', {
+      ...(state.metadata as Record<string, unknown>),
+      positionHistory: [key, key, key, key, key]
+    });
+
+    expect(rules.isFivefoldRepetition(repeated)).toBe(true);
+    expect(rules.checkGameOver(repeated)).toBeNull();
+  });
+});
+
+describe('FideChessRuleSet move-count policies', () => {
+  it('exposes 50- and 75-move thresholds without ending the game', () => {
+    const rules = new FideChessRuleSet();
+    const topology = new RectangularTopology(8, 8);
+    const state = rules.createInitialState('move-count-game', ['white', 'black'], topology);
+    const with100 = createGameState('move-count-game', state.board, ['white', 'black'], 'white', {
+      ...(state.metadata as Record<string, unknown>), halfmoveClock: 100
+    });
+    const with150 = createGameState('move-count-game', state.board, ['white', 'black'], 'white', {
+      ...(state.metadata as Record<string, unknown>), halfmoveClock: 150
+    });
+
+    expect(rules.isFiftyMoveClaimable(with100)).toBe(true);
+    expect(rules.isSeventyFiveMoveAutomatic(with100)).toBe(false);
+    expect(rules.isFiftyMoveClaimable(with150)).toBe(true);
+    expect(rules.isSeventyFiveMoveAutomatic(with150)).toBe(true);
+    expect(rules.checkGameOver(with150)).toBeNull();
+  });
+});
+
 describe('FideChessRuleSet checkmate', () => {
   it('finishes the game when the side to move has no legal response', () => {
     const rules = new FideChessRuleSet();
