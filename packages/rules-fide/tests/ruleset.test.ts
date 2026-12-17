@@ -259,6 +259,29 @@ describe('FideChessRuleSet castling', () => {
   });
 });
 
+describe('FideChessRuleSet halfmove clock', () => {
+  it('increments on a quiet move and resets after a pawn move or capture', () => {
+    const rules = new FideChessRuleSet();
+    const topology = new RectangularTopology(8, 8);
+    const state = rules.createInitialState('halfmove-game', ['white', 'black'], topology);
+    const quietMove = legalMoves(rules, state).find((move) => move.pieceId === 'p1-knight-1' && move.to.coords[0] === 2);
+    expect(quietMove).toBeDefined();
+    if (!quietMove) return;
+    const afterQuiet = playMove(rules, state, quietMove);
+    expect(afterQuiet.ok).toBe(true);
+    if (!afterQuiet.ok) return;
+    expect((afterQuiet.state.metadata as { halfmoveClock: number }).halfmoveClock).toBe(1);
+
+    const pawnMove = legalMoves(rules, afterQuiet.state).find((move) => move.pieceId === 'p2-pawn-4' && move.to.coords[1] === 4);
+    expect(pawnMove).toBeDefined();
+    if (!pawnMove) return;
+    const afterPawn = playMove(rules, afterQuiet.state, pawnMove);
+    expect(afterPawn.ok).toBe(true);
+    if (!afterPawn.ok) return;
+    expect((afterPawn.state.metadata as { halfmoveClock: number }).halfmoveClock).toBe(0);
+  });
+});
+
 describe('FideChessRuleSet checkmate', () => {
   it('finishes the game when the side to move has no legal response', () => {
     const rules = new FideChessRuleSet();
