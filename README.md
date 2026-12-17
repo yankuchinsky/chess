@@ -1,6 +1,7 @@
 # Chess
 
-Проект возрождения шахматного движка. Основная часть — `chess-kernel`.
+Модульный проект для шахматных правил и игровых приложений. Ядро отделено от
+конкретного rules plugin.
 
 ## Документация
 
@@ -9,7 +10,9 @@
 - [Backlog](docs/planning/backlog.md) — обычные задачи.
 - [Roadmap](docs/planning/roadmap.md) — цели и вехи.
 - [Анализ проекта](docs/analysis/2026-12-15-project-audit.md) — подробный разбор состояния.
-- [chess-kernel](chess-kernel/README.md) — документация ядра.
+- [chess-kernel](chess-kernel/README.md) — документация абстрактного ядра.
+- [FIDE API](docs/api/fide-api.md) — фасад и FIDE ruleset.
+- [Plugin API](docs/api/plugin-api.md) — границы будущих вариантов правил.
 
 ## Как брать задачу
 
@@ -19,8 +22,7 @@
 
 ## Состав репозитория
 
-- `chess-kernel/` — ядро и правила (основная разработка).
+- `chess-kernel/` — абстрактное ядро без шахматных правил.
 - `docs/` — документация и планирование.
-- `packages/` — подключаемые наборы правил.
-- `docs/` — документация и планы.
-- `fide-playground` — будущий визуальный тестовый стенд.
+- `packages/rules-fide/` — FIDE rules plugin и facade `FideGame`.
+- `apps/fide-playground/` — визуальный playground для FIDE.

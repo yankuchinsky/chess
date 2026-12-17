@@ -16,6 +16,7 @@
 
 ## Next
 
+- [ ] `ui`: выполнить regression-проверки и smoke-тесты fide-playground.
 - [ ] `kernel/movement`: вынести универсальную генерацию целей по дельтам и `MovementPattern` из `rules-fide`, сохранив шахматные направления и ограничения в самом ruleset.
 - [ ] `kernel`: конфигурация вариантов не работает: `extents`, `requiredTopology`, `KING_FILE`, back rank и файлы рокировки зашиты; `withExtraPieces` не подключён.
 - [ ] `kernel`: инварианты доски не проверяются — `createBoard`/`movePieceOnBoard` допускают противоречивое состояние; иммутабельность частичная.

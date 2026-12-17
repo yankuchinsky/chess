@@ -13,6 +13,8 @@
 7. [Metadata FIDE](planning/fide-metadata.md) — контракт состояния правил FIDE.
 8. [План стабилизации](planning/stabilization-plan.md) — проверки перед дальнейшим расширением.
 9. [FIDE API](api/fide-api.md) — публичный контракт фасада и правил.
+10. [План производительности](planning/performance-plan.md) — отложенные benchmark и оптимизация.
+11. [Plugin API](api/plugin-api.md) — границы будущих rules plugins.
 
 Архитектурные решения находятся в [decisions/](decisions/README.md).
 
