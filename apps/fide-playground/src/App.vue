@@ -26,6 +26,13 @@ const selectedMoves = computed(() =>
 const currentPlayerInCheck = computed(() =>
   game.isInCheck(state.value.currentPlayer)
 )
+const lastMove = computed(() => state.value.moveHistory[state.value.moveHistory.length - 1])
+const checkedKingId = computed(() => {
+  if (!currentPlayerInCheck.value) return undefined
+  return [...state.value.board.pieces.values()].find(
+    (piece) => piece.owner === state.value.currentPlayer && piece.type === 'king'
+  )?.id
+})
 const resultText = computed(() => {
   const result = state.value.result
   if (!result) return ''
@@ -76,6 +83,10 @@ function clickCell(file: number, rank: number) {
   }
   selectedPieceId.value =
     piece?.owner === state.value.currentPlayer ? piece.id : null
+}
+
+function dropCell(file: number, rank: number) {
+  clickCell(file, rank)
 }
 
 function undo() {
@@ -181,9 +192,12 @@ window.addEventListener('keydown', handleShortcut)
         :state="state"
         :selected-piece-id="selectedPieceId"
         :legal-moves="selectedMoves"
+        :last-move="lastMove"
+        :checked-king-id="checkedKingId"
         :show-coordinates="showCoordinates"
         :use-unicode="useUnicode"
         @cell-click="clickCell"
+        @cell-drop="dropCell"
       />
       <aside v-if="showDebug" class="panel">
         <DebugPanel

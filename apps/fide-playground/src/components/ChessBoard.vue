@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { createPosition, getPieceAt } from '@chess-kernel/core'
 import type { GameState, Move } from '@chess-kernel/core'
 import { coordinate, PIECE_GLYPHS } from '../chess/pieces'
@@ -8,10 +8,23 @@ const props = defineProps<{
   state: GameState
   selectedPieceId: string | null
   legalMoves: readonly Move[]
+  lastMove?: Move
+  checkedKingId?: string
   showCoordinates: boolean
   useUnicode: boolean
 }>()
-const emit = defineEmits<{ 'cell-click': [file: number, rank: number] }>()
+const emit = defineEmits<{
+  'cell-click': [file: number, rank: number]
+  'cell-drop': [file: number, rank: number]
+}>()
+const boardElement = ref<HTMLElement>()
+const draggingPieceId = ref<string | null>(null)
+const dragFile = ref<number | null>(null)
+const dragRank = ref<number | null>(null)
+const dragX = ref(0)
+const dragY = ref(0)
+const dragMoved = ref(false)
+const suppressClick = ref(false)
 const cells = computed(() =>
   Array.from({ length: 8 }, (_, row) =>
     Array.from({ length: 8 }, (_, file) => createPosition(file, 7 - row))
@@ -25,10 +38,85 @@ const isTarget = (file: number, rank: number) =>
   props.legalMoves.some(
     (move) => move.to.coords[0] === file && move.to.coords[1] === rank
   )
+const isLastMove = (file: number, rank: number) =>
+  props.lastMove &&
+  [props.lastMove.from, props.lastMove.to].some(
+    (position) => position.coords[0] === file && position.coords[1] === rank
+  )
+const isCaptureTarget = (file: number, rank: number) => {
+  const target = props.legalMoves.find(
+    (move) => move.to.coords[0] === file && move.to.coords[1] === rank
+  )
+  return Boolean(
+    target &&
+    (getPieceAt(props.state.board, createPosition(file, rank)) ||
+      (target.metadata as { kind?: string } | undefined)?.kind === 'en-passant')
+  )
+}
+const isCheckedKing = (file: number, rank: number) =>
+  Boolean(props.checkedKingId) && pieceAt(file, rank)?.id === props.checkedKingId
+const isDragging = (file: number, rank: number) =>
+  pieceAt(file, rank)?.id === draggingPieceId.value
+const dragPiece = computed(() =>
+  draggingPieceId.value ? props.state.board.pieces.get(draggingPieceId.value) : undefined
+)
+const cellFromPointer = (event: PointerEvent) => {
+  const element = boardElement.value
+  if (!element) return undefined
+  const rect = element.getBoundingClientRect()
+  const file = Math.floor(((event.clientX - rect.left) / rect.width) * 8)
+  const row = Math.floor(((event.clientY - rect.top) / rect.height) * 8)
+  if (file < 0 || file > 7 || row < 0 || row > 7) return undefined
+  return { file, rank: 7 - row }
+}
+const startDrag = (event: PointerEvent, file: number, rank: number) => {
+  const piece = pieceAt(file, rank)
+  if (!piece || piece.owner !== props.state.currentPlayer) return
+  emit('cell-click', file, rank)
+  draggingPieceId.value = piece.id
+  dragFile.value = file
+  dragRank.value = rank
+  dragX.value = event.clientX
+  dragY.value = event.clientY
+  dragMoved.value = false
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+}
+const moveDrag = (event: PointerEvent) => {
+  if (!draggingPieceId.value) return
+  if (Math.abs(event.movementX) + Math.abs(event.movementY) > 3) dragMoved.value = true
+  dragX.value = event.clientX
+  dragY.value = event.clientY
+  const target = cellFromPointer(event)
+  dragFile.value = target?.file ?? null
+  dragRank.value = target?.rank ?? null
+}
+const finishDrag = (event: PointerEvent) => {
+  if (!draggingPieceId.value) return
+  const target = cellFromPointer(event)
+  if (dragMoved.value && target) emit('cell-drop', target.file, target.rank)
+  suppressClick.value = dragMoved.value
+  draggingPieceId.value = null
+  dragFile.value = null
+  dragRank.value = null
+  dragMoved.value = false
+}
+const cancelDrag = () => {
+  draggingPieceId.value = null
+  dragFile.value = null
+  dragRank.value = null
+  dragMoved.value = false
+}
+const clickCell = (file: number, rank: number) => {
+  if (suppressClick.value) {
+    suppressClick.value = false
+    return
+  }
+  emit('cell-click', file, rank)
+}
 </script>
 
 <template>
-  <div class="board" aria-label="Шахматная доска">
+  <div ref="boardElement" class="board" aria-label="Шахматная доска">
     <button
       v-for="cell in cells"
       :key="coordinate(cell.coords[0], cell.coords[1])"
@@ -38,28 +126,59 @@ const isTarget = (file: number, rank: number) =>
         dark: (cell.coords[0] + cell.coords[1]) % 2 !== 0,
         selected: isSelected(cell.coords[0], cell.coords[1]),
         target: isTarget(cell.coords[0], cell.coords[1]),
+        capture: isCaptureTarget(cell.coords[0], cell.coords[1]),
+        last: isLastMove(cell.coords[0], cell.coords[1]),
+        'in-check': isCheckedKing(cell.coords[0], cell.coords[1]),
+        dragging: isDragging(cell.coords[0], cell.coords[1]),
       }"
       type="button"
       :aria-label="coordinate(cell.coords[0], cell.coords[1])"
-      @click="emit('cell-click', cell.coords[0], cell.coords[1])"
+      @pointerdown="startDrag($event, cell.coords[0], cell.coords[1])"
+      @pointermove="moveDrag"
+      @pointerup="finishDrag"
+      @pointercancel="cancelDrag"
+      @click="clickCell(cell.coords[0], cell.coords[1])"
     >
       <span v-if="pieceAt(cell.coords[0], cell.coords[1])" class="piece">{{
-        props.useUnicode ? PIECE_GLYPHS[
-          `${pieceAt(cell.coords[0], cell.coords[1])?.owner}:${pieceAt(cell.coords[0], cell.coords[1])?.type}`
-        ] : pieceAt(cell.coords[0], cell.coords[1])?.type.slice(0, 1).toUpperCase()
+        props.useUnicode
+          ? PIECE_GLYPHS[
+              `${pieceAt(cell.coords[0], cell.coords[1])?.owner}:${pieceAt(cell.coords[0], cell.coords[1])?.type}`
+            ]
+          : pieceAt(cell.coords[0], cell.coords[1])
+              ?.type.slice(0, 1)
+              .toUpperCase()
       }}</span>
       <span
         v-if="isTarget(cell.coords[0], cell.coords[1])"
         class="target-dot"
       />
-      <span v-if="props.showCoordinates && cell.coords[0] === 0" class="rank-label">{{ cell.coords[1] + 1 }}</span>
-      <span v-if="props.showCoordinates && cell.coords[1] === 0" class="file-label">{{ coordinate(cell.coords[0], cell.coords[1]).slice(0, 1) }}</span>
+      <span
+        v-if="props.showCoordinates && cell.coords[0] === 0"
+        class="rank-label"
+        >{{ cell.coords[1] + 1 }}</span
+      >
+      <span
+        v-if="props.showCoordinates && cell.coords[1] === 0"
+        class="file-label"
+        >{{ coordinate(cell.coords[0], cell.coords[1]).slice(0, 1) }}</span
+      >
     </button>
+    <span
+      v-if="dragPiece"
+      class="drag-ghost"
+      :style="{ left: `${dragX}px`, top: `${dragY}px` }"
+    >{{ props.useUnicode ? PIECE_GLYPHS[`${dragPiece.owner}:${dragPiece.type}`] : dragPiece.type.slice(0, 1).toUpperCase() }}</span>
   </div>
 </template>
 
 <style scoped>
 .board {
+  --light-square: #f0d9b5;
+  --dark-square: #b58863;
+  --accent: #e7b84b;
+  width: min(100%, 720px);
+  max-width: 720px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-rows: repeat(8, minmax(0, 1fr));
@@ -68,6 +187,7 @@ const isTarget = (file: number, rank: number) =>
   border: 8px solid #4a3524;
   border-radius: 12px;
   box-shadow: 0 20px 60px #5e43202a;
+  touch-action: none;
 }
 .cell {
   position: relative;
@@ -81,26 +201,63 @@ const isTarget = (file: number, rank: number) =>
   cursor: pointer;
 }
 .light {
-  background: #f1dfbb;
+  background: var(--light-square);
 }
 .dark {
-  background: #a96f43;
+  background: var(--dark-square);
+}
+.cell:focus-visible {
+  z-index: 3;
+  outline: 3px solid #fff;
+  outline-offset: -5px;
 }
 .selected {
-  box-shadow: inset 0 0 0 5px #e6b84a;
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    inset 0 0 18px #e7b84b55;
 }
 .target {
-  box-shadow: inset 0 0 0 4px #d48737;
+  box-shadow: none;
+}
+.capture {
+  box-shadow: none !important;
+}
+.capture .target-dot {
+  width: 25%;
+  background: #c34f43cc;
+}
+.last {
+  background-image: linear-gradient(#e7b84b55, #e7b84b55);
+}
+.in-check {
+  box-shadow:
+    inset 0 0 0 4px #d33f35,
+    inset 0 0 20px #d33f3566;
 }
 .piece {
   position: relative;
   z-index: 1;
-  max-width: 90%;
-  max-height: 90%;
+  display: grid;
+  width: 88%;
+  height: 88%;
+  place-items: center;
+  max-width: 100%;
+  max-height: 100%;
   font-family: Georgia, serif;
   font-size: clamp(1.5rem, 8vw, 5rem);
   line-height: 1;
   text-shadow: 1px 2px 0 #0002;
+}
+.dragging .piece { opacity: 0; }
+.drag-ghost {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  font-family: Georgia, serif;
+  font-size: clamp(2.5rem, 10vw, 6rem);
+  line-height: 1;
+  text-shadow: 1px 2px 0 #0004, 0 8px 18px #0004;
 }
 .target-dot {
   position: absolute;
@@ -109,7 +266,21 @@ const isTarget = (file: number, rank: number) =>
   border-radius: 50%;
   background: #5b3b26aa;
 }
-.rank-label, .file-label { position: absolute; z-index: 2; color: #4a3524aa; font: 700 .7rem ui-monospace, monospace; }
-.rank-label { top: 4px; left: 5px; }
-.file-label { right: 5px; bottom: 3px; }
+.rank-label,
+.file-label {
+  position: absolute;
+  z-index: 2;
+  color: #4a3524aa;
+  font:
+    700 0.7rem ui-monospace,
+    monospace;
+}
+.rank-label {
+  top: 4px;
+  left: 5px;
+}
+.file-label {
+  right: 5px;
+  bottom: 3px;
+}
 </style>
