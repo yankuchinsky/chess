@@ -2,7 +2,9 @@
 import { computed, ref } from 'vue'
 import { createPosition, getPieceAt } from '@chess-kernel/core'
 import type { GameState, Move } from '@chess-kernel/core'
-import { coordinate, PIECE_GLYPHS } from './chess/pieces'
+import { coordinate } from './chess/pieces'
+import { unicodeTheme } from './themes/unicode'
+import type { ChessPieceTheme } from './themes/types'
 
 const props = defineProps<{
   state: GameState
@@ -10,6 +12,7 @@ const props = defineProps<{
   legalMoves: readonly Move[]
   lastMove?: Move
   checkedKingId?: string
+  pieceTheme?: ChessPieceTheme
   showCoordinates?: boolean
   useUnicode?: boolean
 }>()
@@ -37,6 +40,7 @@ const dragPiece = computed(() =>
     ? props.state.board.pieces.get(draggingPieceId.value)
     : undefined
 )
+const activeTheme = computed(() => props.pieceTheme ?? unicodeTheme)
 const pieceAt = (file: number, rank: number) =>
   getPieceAt(props.state.board, createPosition(file, rank))
 const isSelected = (file: number, rank: number) =>
@@ -154,15 +158,7 @@ function clickCell(file: number, rank: number) {
       @pointercancel="cancelDrag"
       @click="clickCell(cell.coords[0], cell.coords[1])"
     >
-      <span v-if="pieceAt(cell.coords[0], cell.coords[1])" class="piece">{{
-        props.useUnicode !== false
-          ? PIECE_GLYPHS[
-              `${pieceAt(cell.coords[0], cell.coords[1])?.owner}:${pieceAt(cell.coords[0], cell.coords[1])?.type}`
-            ]
-          : pieceAt(cell.coords[0], cell.coords[1])
-              ?.type.slice(0, 1)
-              .toUpperCase()
-      }}</span>
+      <span v-if="pieceAt(cell.coords[0], cell.coords[1])" class="piece">{{ activeTheme.pieces[`${pieceAt(cell.coords[0], cell.coords[1])?.owner}:${pieceAt(cell.coords[0], cell.coords[1])?.type}`] }}</span>
       <span
         v-if="isTarget(cell.coords[0], cell.coords[1])"
         class="target-dot"
@@ -182,11 +178,7 @@ function clickCell(file: number, rank: number) {
       v-if="dragPiece"
       class="drag-ghost"
       :style="{ left: `${dragX}px`, top: `${dragY}px` }"
-      >{{
-        props.useUnicode !== false
-          ? PIECE_GLYPHS[`${dragPiece.owner}:${dragPiece.type}`]
-          : dragPiece.type.slice(0, 1).toUpperCase()
-      }}</span
+      >{{ activeTheme.pieces[`${dragPiece.owner}:${dragPiece.type}`] }}</span
     >
   </div>
 </template>

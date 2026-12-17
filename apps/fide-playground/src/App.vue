@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { createPosition, getPieceAt } from '@chess-kernel/core'
 import type { GameState, Move } from '@chess-kernel/core'
-import { VueChessBoard as ChessBoard } from '@chess/vue-chess-board'
+import { minimalTheme, unicodeTheme, VueChessBoard as ChessBoard } from '@chess/vue-chess-board'
 import DebugPanel from './components/DebugPanel.vue'
 import FenControls from './components/FenControls.vue'
 import GameStatus from './components/GameStatus.vue'
@@ -17,7 +17,7 @@ const fenError = ref('')
 const pgnText = ref('')
 const pgnError = ref('')
 const showCoordinates = ref(true)
-const useUnicode = ref(true)
+const pieceTheme = shallowRef(unicodeTheme)
 const showDebug = ref(true)
 const copyMessage = ref('')
 const selectedMoves = computed(() =>
@@ -155,6 +155,10 @@ function handleShortcut(event: KeyboardEvent) {
   if (event.key.toLowerCase() === 'z') { event.preventDefault(); undo() }
 }
 
+function togglePieceTheme() {
+  pieceTheme.value = pieceTheme.value.id === unicodeTheme.id ? minimalTheme : unicodeTheme
+}
+
 window.addEventListener('keydown', handleShortcut)
 </script>
 
@@ -173,7 +177,7 @@ window.addEventListener('keydown', handleShortcut)
       </div>
       <div class="actions">
         <button class="button" type="button" @click="showCoordinates = !showCoordinates">Координаты: {{ showCoordinates ? 'вкл' : 'выкл' }}</button>
-        <button class="button" type="button" @click="useUnicode = !useUnicode">Фигуры: {{ useUnicode ? 'Unicode' : 'текст' }}</button>
+        <button class="button" type="button" @click="togglePieceTheme">Фигуры: {{ pieceTheme.name }}</button>
         <button class="button" type="button" @click="showDebug = !showDebug">Debug: {{ showDebug ? 'вкл' : 'выкл' }}</button>
         <button
           class="button"
@@ -195,7 +199,7 @@ window.addEventListener('keydown', handleShortcut)
         :last-move="lastMove"
         :checked-king-id="checkedKingId"
         :show-coordinates="showCoordinates"
-        :use-unicode="useUnicode"
+        :piece-theme="pieceTheme"
         @cell-click="clickCell"
         @cell-drop="dropCell"
       />
