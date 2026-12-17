@@ -17,13 +17,17 @@ const state = shallowRef<GameState>(newGame());
 const selectedPieceId = shallowRef<string | null>(null);
 const cells = computed(() => topology.getAllPositions().slice().reverse());
 const selectedMoves = computed(() => selectedPieceId.value ? legalMoves(rules, state.value).filter((move) => move.pieceId === selectedPieceId.value) : []);
-const status = computed(() => `Ход: ${state.value.currentPlayer} · Легальных ходов: ${legalMoves(rules, state.value).length}`);
+const currentPlayerInCheck = computed(() => rules.isInCheck(state.value, state.value.currentPlayer));
+const status = computed(() => state.value.phase === 'finished'
+  ? 'Партия завершена'
+  : `Ход: ${state.value.currentPlayer} · Легальных ходов: ${legalMoves(rules, state.value).length}`);
 const pieceAt = (file: number, rank: number) => getPieceAt(state.value.board, createPosition(file, rank));
 const coordinate = (file: number, rank: number) => `${files[file]}${rank + 1}`;
 const isSelected = (file: number, rank: number) => pieceAt(file, rank)?.id === selectedPieceId.value;
 const isTarget = (file: number, rank: number) => selectedMoves.value.some((move) => move.to.coords[0] === file && move.to.coords[1] === rank);
 
 function clickCell(file: number, rank: number) {
+  if (state.value.phase === 'finished') return;
   const piece = pieceAt(file, rank);
   const targetMove = selectedMoves.value.find((move) => move.to.coords[0] === file && move.to.coords[1] === rank);
   if (targetMove) {
@@ -34,6 +38,12 @@ function clickCell(file: number, rank: number) {
   }
   selectedPieceId.value = piece?.owner === state.value.currentPlayer ? piece.id : null;
 }
+
+const history = computed(() => state.value.moveHistory.map((move, index) => ({
+  number: Math.floor(index / 2) + 1,
+  side: index % 2 === 0 ? 'white' : 'black',
+  value: `${coordinate(move.from.coords[0], move.from.coords[1])} → ${coordinate(move.to.coords[0], move.to.coords[1])}`
+})));
 
 function reset() {
   state.value = newGame();
@@ -54,7 +64,15 @@ function reset() {
           <span v-if="isTarget(cell.coords[0], cell.coords[1])" class="target-dot" />
         </button>
       </div>
-      <aside class="panel"><h2>Диагностика</h2><p>Выбери фигуру, чтобы увидеть доступные клетки.</p><dl><dt>Партия</dt><dd>{{ state.id }}</dd><dt>Фаза</dt><dd>{{ state.phase }}</dd><dt>Фигур на доске</dt><dd>{{ state.board.pieces.size }}</dd><dt>Выбрано ходов</dt><dd>{{ selectedMoves.length }}</dd></dl></aside>
+      <aside class="panel">
+        <h2>Состояние партии</h2>
+        <p v-if="currentPlayerInCheck" class="warning">{{ state.currentPlayer }} под шахом</p>
+        <p v-else>Выбери фигуру, чтобы увидеть доступные клетки.</p>
+        <dl><dt>Партия</dt><dd>{{ state.id }}</dd><dt>Фаза</dt><dd>{{ state.phase }}</dd><dt>Фигур на доске</dt><dd>{{ state.board.pieces.size }}</dd><dt>Выбрано ходов</dt><dd>{{ selectedMoves.length }}</dd></dl>
+        <h3>История ходов</h3>
+        <ol v-if="history.length" class="history"><li v-for="(item, index) in history" :key="index"><span v-if="item.side === 'white'">{{ item.number }}.</span><span v-else>…</span> {{ item.value }}</li></ol>
+        <p v-else class="muted">Ходов ещё нет.</p>
+      </aside>
     </section>
   </main>
 </template>
@@ -74,6 +92,8 @@ h1 { margin: 0; font-size: clamp(2.4rem, 7vw, 5rem); line-height: .95; } .status
 .piece { position: relative; z-index: 1; max-width: 90%; max-height: 90%; font-family: Georgia, serif; font-size: clamp(1.5rem, 8vw, 5rem); line-height: 1; text-shadow: 1px 2px 0 #0002; }
 .target-dot { position: absolute; width: 18%; aspect-ratio: 1; border-radius: 50%; background: #5b3b26aa; }
 .panel { padding: 22px; border: 1px solid #d9cdbb; border-radius: 18px; background: #fffaf1; } .panel h2 { margin-top: 0; } .panel p { color: #6b6258; line-height: 1.5; }
+.panel h3 { margin: 28px 0 12px; } .warning { color: #a33a2b !important; font-weight: 700; } .muted { color: #9c9184 !important; }
+.history { max-height: 240px; overflow: auto; margin: 0; padding-left: 24px; color: #55483c; line-height: 1.7; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin: 24px 0 0; font-size: .9rem; } dt { color: #8b8175; } dd { margin: 0; font-weight: 700; }
 @media (max-width: 760px) { .header, .game-layout { display: block; } .reset { margin-top: 18px; } .panel { margin-top: 24px; } }
 </style>
