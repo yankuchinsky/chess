@@ -45,6 +45,7 @@ export interface FideStateMetadata {
 
 export interface FideMoveMetadata {
   readonly kind: 'normal' | 'castle' | 'en-passant' | 'promotion';
+  readonly side?: 'king' | 'queen';
   readonly promotion?: Exclude<FidePieceType, 'king' | 'pawn'>;
   readonly capturedPieceId?: EntityId;
 }
@@ -139,6 +140,9 @@ export class FideChessRuleSet implements RuleSet {
           moves.push(createMove(`${this.moveId(pieceId, from, to)}${suffix}`, pieceId, from, to, metadata));
         }
       }
+      if (piece.type === PIECE_TYPES.KING) {
+        moves.push(...this.castlingMoves(state, piece, from));
+      }
     }
     return Object.freeze(moves.filter((move) => !this.leavesKingInCheck(state, move, player)));
   }
@@ -148,6 +152,8 @@ export class FideChessRuleSet implements RuleSet {
     if (!piece || !getPositionOf(state.board, move.pieceId)) return null;
 
     const moveMetadata = move.metadata as FideMoveMetadata | undefined;
+    const castle = moveMetadata?.kind === 'castle' ? this.castleSpec(state, piece, move.to) : undefined;
+    if (moveMetadata?.kind === 'castle' && !castle) return null;
     const expectedEnPassant = this.enPassantCapture(state, piece, move.to);
     if (expectedEnPassant && (moveMetadata?.kind !== 'en-passant' || moveMetadata.capturedPieceId !== expectedEnPassant.id)) return null;
     if (moveMetadata?.kind === 'en-passant' && !expectedEnPassant) return null;
@@ -167,6 +173,12 @@ export class FideChessRuleSet implements RuleSet {
       captured = [expected];
     }
 
+    if (castle) {
+      const rookMutation = movePieceOnBoard(resultBoard, castle.rookId, castle.rookTo);
+      if (!rookMutation) return null;
+      resultBoard = rookMutation.board;
+    }
+
     if (piece.type === PIECE_TYPES.PAWN && (move.to.coords[1] === 0 || move.to.coords[1] === 7)) {
       const promotion = moveMetadata?.kind === 'promotion' ? moveMetadata.promotion : undefined;
       if (!promotion || promotion === PIECE_TYPES.KING || promotion === PIECE_TYPES.PAWN) return null;
@@ -183,7 +195,7 @@ export class FideChessRuleSet implements RuleSet {
       board: resultBoard,
       captured,
       metadata: {
-        castlingRights: previous?.castlingRights ?? new Set<CastlingRight>(),
+        castlingRights: this.updatedCastlingRights(state, piece, move, captured[0]),
         enPassantTarget: pawnDoubleStep ? pos(move.from.coords[0], (move.from.coords[1] + move.to.coords[1]) / 2) : undefined,
         halfmoveClock: piece.type === PIECE_TYPES.PAWN || captured.length > 0 ? 0 : (previous?.halfmoveClock ?? 0) + 1,
         positionHistory: previous?.positionHistory ?? []
@@ -314,6 +326,59 @@ export class FideChessRuleSet implements RuleSet {
       if (captured && captured.owner !== piece.owner && captured.type === PIECE_TYPES.PAWN) targets.push(enPassantTarget);
     }
     return targets;
+  }
+
+  private castlingMoves(state: GameState, king: Piece, from: Position): Move[] {
+    const result: Move[] = [];
+    for (const side of ['king', 'queen'] as const) {
+      const spec = this.castleSpec(state, king, side === 'king' ? pos(6, king.owner === state.players[0] ? 0 : 7) : pos(2, king.owner === state.players[0] ? 0 : 7));
+      if (!spec) continue;
+      result.push(createMove(`${this.moveId(king.id, from, spec.kingTo)}:castle-${side}`, king.id, from, spec.kingTo, { kind: 'castle', side }));
+    }
+    return result;
+  }
+
+  private castleSpec(state: GameState, king: Piece, target: Position): { rookId: EntityId; rookTo: Position; kingTo: Position } | undefined {
+    if (king.type !== PIECE_TYPES.KING) return undefined;
+    const bottom = king.owner === state.players[0];
+    const rank = bottom ? 0 : 7;
+    const from = getPositionOf(state.board, king.id);
+    if (!from || from.coords[0] !== 4 || from.coords[1] !== rank) return undefined;
+    const targetFile = target.coords[0];
+    const side = targetFile === 6 ? 'king' : targetFile === 2 ? 'queen' : undefined;
+    if (!side || target.coords[1] !== rank) return undefined;
+    const right: CastlingRight = bottom ? (side === 'king' ? 'K' : 'Q') : (side === 'king' ? 'k' : 'q');
+    const rights = (state.metadata as FideStateMetadata | undefined)?.castlingRights;
+    if (!rights?.has(right) || this.isInCheck(state, king.owner)) return undefined;
+    const rookFile = side === 'king' ? 7 : 0;
+    const rook = getPieceAt(state.board, pos(rookFile, rank));
+    if (!rook || rook.owner !== king.owner || rook.type !== PIECE_TYPES.ROOK) return undefined;
+    const between = side === 'king' ? [5, 6] : [1, 2, 3];
+    if (between.some((file) => getPieceAt(state.board, pos(file, rank)))) return undefined;
+    const transit = side === 'king' ? pos(5, rank) : pos(3, rank);
+    const kingTarget = side === 'king' ? pos(6, rank) : pos(2, rank);
+    if (this.isSquareAttacked(state, transit, state.players[1 - state.players.indexOf(king.owner)]) || this.isSquareAttacked(state, kingTarget, state.players[1 - state.players.indexOf(king.owner)])) return undefined;
+    return { rookId: rook.id, rookTo: side === 'king' ? pos(5, rank) : pos(3, rank), kingTo: kingTarget };
+  }
+
+  private updatedCastlingRights(state: GameState, piece: Piece, move: Move, captured?: Piece): ReadonlySet<CastlingRight> {
+    const previous = state.metadata as FideStateMetadata | undefined;
+    const rights = new Set<CastlingRight>(previous?.castlingRights ?? []);
+    const bottom = piece.owner === state.players[0];
+    if (piece.type === PIECE_TYPES.KING) {
+      rights.delete(bottom ? 'K' : 'k');
+      rights.delete(bottom ? 'Q' : 'q');
+    }
+    if (piece.type === PIECE_TYPES.ROOK || captured?.type === PIECE_TYPES.ROOK) {
+      for (const [right, file, rank, owner] of [
+        ['Q', 0, 0, state.players[0]], ['K', 7, 0, state.players[0]],
+        ['q', 0, 7, state.players[1]], ['k', 7, 7, state.players[1]]
+      ] as const) {
+        if ((piece.type === PIECE_TYPES.ROOK && piece.owner === owner && move.from.coords[0] === file && move.from.coords[1] === rank) ||
+            (captured?.owner === owner && getPositionOf(state.board, captured.id)?.coords[0] === file && getPositionOf(state.board, captured.id)?.coords[1] === rank)) rights.delete(right);
+      }
+    }
+    return rights;
   }
 
   private enPassantCapture(state: GameState, piece: Piece, target: Position): Piece | undefined {

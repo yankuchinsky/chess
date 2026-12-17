@@ -215,3 +215,46 @@ describe('FideChessRuleSet en passant', () => {
     expect((outcome.state.metadata as { enPassantTarget?: unknown }).enPassantTarget).toBeUndefined();
   });
 });
+
+describe('FideChessRuleSet castling', () => {
+  const rules = new FideChessRuleSet();
+  const topology = new RectangularTopology(8, 8);
+
+  const castleState = (extra: Array<[string, string, string, number, number]> = []) => {
+    const pieces: Array<[string, string, string, number, number]> = [
+      ['white-king', PIECE_TYPES.KING, 'white', 4, 0],
+      ['white-rook-h', PIECE_TYPES.ROOK, 'white', 7, 0],
+      ['white-rook-a', PIECE_TYPES.ROOK, 'white', 0, 0],
+      ['black-king', PIECE_TYPES.KING, 'black', 4, 7],
+      ...extra
+    ];
+    return createGameState('castling-game', createBoard(topology, pieces.map(([id, type, owner, file, rank]) => ({ piece: createPiece(id, type, owner), position: createPosition(file, rank) }))), ['white', 'black'], 'white', {
+      castlingRights: new Set(['K', 'Q']), halfmoveClock: 0, positionHistory: []
+    });
+  };
+
+  it('moves the king and rook on king-side castling', () => {
+    const state = castleState();
+    const move = legalMoves(rules, state).find((candidate) => (candidate.metadata as { kind?: string }).kind === 'castle' && (candidate.metadata as { side?: string }).side === 'king');
+    expect(move).toBeDefined();
+    if (!move) return;
+    const outcome = playMove(rules, state, move);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(getPieceAt(outcome.state.board, createPosition(6, 0))?.id).toBe('white-king');
+    expect(getPieceAt(outcome.state.board, createPosition(5, 0))?.id).toBe('white-rook-h');
+    expect((outcome.state.metadata as { castlingRights: Set<string> }).castlingRights.has('K')).toBe(false);
+  });
+
+  it('allows queen-side castling only when the king path is safe', () => {
+    const state = castleState([['black-rook', PIECE_TYPES.ROOK, 'black', 3, 7]]);
+    const moves = legalMoves(rules, state).filter((candidate) => (candidate.metadata as { kind?: string }).kind === 'castle');
+    expect(moves.some((move) => (move.metadata as { side?: string }).side === 'queen')).toBe(false);
+    expect(moves.some((move) => (move.metadata as { side?: string }).side === 'king')).toBe(true);
+  });
+
+  it('rejects castling through an attacked transit square', () => {
+    const state = castleState([['black-rook', PIECE_TYPES.ROOK, 'black', 5, 7]]);
+    expect(legalMoves(rules, state).some((move) => (move.metadata as { kind?: string }).kind === 'castle')).toBe(false);
+  });
+});
