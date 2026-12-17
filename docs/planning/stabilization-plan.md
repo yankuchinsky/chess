@@ -24,15 +24,15 @@
 - [x] Выбрать единый package manager (`pnpm@12.27.0`).
 - [x] Удалить лишние lock-файлы выбранного менеджера.
 - [x] Добавить общие root-команды `typecheck`, `test`, `build`.
-- [ ] Проверить чистую установку зависимостей.
-- [ ] Добавить CI.
+- [x] Проверить чистую установку зависимостей.
+- [x] Добавить CI.
 
 Минимальные проверки:
 
 ```bash
-npm run typecheck
-npm test
-npm run build
+pnpm typecheck
+pnpm test
+pnpm build
 ```
 
 ## Этап 2. Стабилизация API
