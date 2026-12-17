@@ -1,22 +1,29 @@
 // Примитивы
-export {
+export type {
   EntityId,
   PlayerId,
   PieceType,
   Coordinate,
   Position,
+} from './core/types';
+
+export {
   createPosition,
   positionsEqual,
   serializePosition,
   deserializePosition
 } from './core/types';
 
-export { Piece, createPiece, transformPiece } from './core/piece';
+export type { Piece } from './core/piece';
+export { createPiece, transformPiece } from './core/piece';
 
 // Направления
-export {
+export type {
   Direction,
-  DirectionDelta,
+  DirectionDelta
+} from './core/direction';
+
+export {
   createDirection,
   applyDirection,
   directionsEqual,
@@ -24,7 +31,7 @@ export {
 } from './core/direction';
 
 // Описание шаблонов движения
-export {
+export type {
   PieceDefinition,
   MovementCondition,
   DirectionSpec,
@@ -32,23 +39,29 @@ export {
 } from './core/pattern';
 
 // Контракт игры
-export {
+export type {
   RuleSet,
-  MoveEffect,
+  MoveEffect
+} from './core/ruleset';
+
+export {
   isMoveAvailable,
   sameMove,
   assertRulesetFitsTopology
 } from './core/ruleset';
 
 // Пространство
-export { Topology } from './space/topology';
+export type { Topology } from './space/topology';
 
-export {
+export type {
   Cell,
   TerrainType,
   Board,
   PlacedPiece,
-  BoardMutation,
+  BoardMutation
+} from './space/board';
+
+export {
   createCell,
   setCellPiece,
   createBoard,
@@ -68,22 +81,28 @@ export {
 } from './space/implementations';
 
 // Состояние партии
-export {
+export type {
   Move,
   MoveMetadata,
   StateMetadata,
   GamePhase,
   GameResult,
-  GameState,
+  GameState
+} from './state/game-state';
+
+export {
   createMove,
   createGameState,
   nextPlayer
 } from './state/game-state';
 
 // Ведение партии
-export {
+export type {
   MoveOutcome,
-  MoveRejection,
+  MoveRejection
+} from './state/play';
+
+export {
   playMove,
   applyEffect,
   finishGame,
@@ -91,10 +110,13 @@ export {
 } from './state/play';
 
 // Генератор движения
-export {
+export type {
   DirectionMapper,
   MovementContext,
   MovementTarget,
+} from './movement/patterns';
+
+export {
   identityDirectionMapper,
   translatePosition,
   generatePatternTargets,
