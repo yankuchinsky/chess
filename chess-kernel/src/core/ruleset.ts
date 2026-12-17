@@ -86,9 +86,10 @@ export function isMoveAvailable(
     .some((candidate) => sameMove(candidate, move));
 }
 
-/** Два хода считаются одним и тем же, если совпадают фигура и обе позиции. */
+/** Два хода считаются одним и тем же, если совпадают id, фигура и позиции. */
 export function sameMove(a: Move, b: Move): boolean {
   return (
+    a.id === b.id &&
     a.pieceId === b.pieceId &&
     positionsMatch(a.from, b.from) &&
     positionsMatch(a.to, b.to)

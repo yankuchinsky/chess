@@ -167,7 +167,7 @@ describe('FideChessRuleSet stage 1 movement', () => {
   it('generates every piece geometry on an open board', () => {
     const state = createGameState('geometry-game', createBoard(topology, [
       { piece: createPiece('white-king', PIECE_TYPES.KING, 'white'), position: createPosition(4, 0) },
-      { piece: createPiece('white-queen', PIECE_TYPES.QUEEN, 'white'), position: createPosition(3, 3) },
+      { piece: createPiece('white-queen', PIECE_TYPES.QUEEN, 'white'), position: createPosition(3, 2) },
       { piece: createPiece('white-rook', PIECE_TYPES.ROOK, 'white'), position: createPosition(0, 0) },
       { piece: createPiece('white-bishop', PIECE_TYPES.BISHOP, 'white'), position: createPosition(2, 2) },
       { piece: createPiece('white-knight', PIECE_TYPES.KNIGHT, 'white'), position: createPosition(1, 2) },
@@ -180,7 +180,7 @@ describe('FideChessRuleSet stage 1 movement', () => {
       .map((move) => move.to.coords.join(','))
 
     expect(targetsFor('white-king')).toContain('4,1')
-    expect(targetsFor('white-queen')).toContain('7,3')
+    expect(targetsFor('white-queen')).toContain('7,2')
     expect(targetsFor('white-rook')).toContain('0,7')
     expect(targetsFor('white-bishop')).toContain('5,5')
     expect(targetsFor('white-knight')).toEqual(expect.arrayContaining(['0,4', '2,4', '3,3']))
@@ -189,7 +189,7 @@ describe('FideChessRuleSet stage 1 movement', () => {
 
   it('stops sliding pieces at the first occupied square', () => {
     const state = createGameState('blocking-game', createBoard(topology, [
-      { piece: createPiece('white-king', PIECE_TYPES.KING, 'white'), position: createPosition(4, 0) },
+      { piece: createPiece('white-king', PIECE_TYPES.KING, 'white'), position: createPosition(4, 7) },
       { piece: createPiece('white-rook', PIECE_TYPES.ROOK, 'white'), position: createPosition(0, 0) },
       { piece: createPiece('white-pawn', PIECE_TYPES.PAWN, 'white'), position: createPosition(0, 3) },
       { piece: createPiece('black-king', PIECE_TYPES.KING, 'black'), position: createPosition(7, 7) }
@@ -241,7 +241,7 @@ describe('FideChessRuleSet stage 2 king safety', () => {
     )
 
     const moves = legalMoves(rules, state)
-    expect(moves.some((move) => move.pieceId === 'white-rook')).toBe(false)
+    expect(moves.some((move) => move.pieceId === 'white-rook' && move.to.coords[0] !== 4)).toBe(false)
   })
 
   it('never generates a move that captures the opposing king', () => {
@@ -505,7 +505,8 @@ describe('FideChessRuleSet castling', () => {
     const state = castleState([['black-rook', PIECE_TYPES.ROOK, 'black', 5, 7]])
     expect(
       legalMoves(rules, state).some(
-        (move) => (move.metadata as { kind?: string }).kind === 'castle'
+        (move) => (move.metadata as { kind?: string }).kind === 'castle' &&
+          (move.metadata as { side?: string }).side === 'king'
       )
     ).toBe(false)
   })
