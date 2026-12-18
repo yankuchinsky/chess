@@ -52,41 +52,14 @@ const isInCheck = (player: string) => game.isInCheck(player)
 function clickCell(file: number, rank: number) {
   if (state.value.phase === 'finished') return
   const piece = pieceAt(file, rank)
-  const targetMoves = selectedMoves.value.filter(
-    (move) => move.to.coords[0] === file && move.to.coords[1] === rank
-  )
-  let targetMove: Move | undefined = targetMoves[0]
-  if (targetMoves.length > 1) {
-    const choice = (
-      window.prompt(
-        'Превращение: q — ферзь, r — ладья, b — слон, n — конь',
-        'q'
-      ) ?? 'q'
-    ).toLowerCase()
-    const types: Record<string, string> = {
-      q: 'queen',
-      r: 'rook',
-      b: 'bishop',
-      n: 'knight',
-    }
-    targetMove = targetMoves.find(
-      (move) =>
-        (move.metadata as { promotion?: string } | undefined)?.promotion ===
-        types[choice]
-    )
-  }
-  if (targetMove) {
-    play(targetMove)
-    selectedPieceId.value = null
-    fenInput.value = currentFen.value
-    return
-  }
   selectedPieceId.value =
     piece?.owner === state.value.currentPlayer ? piece.id : null
 }
 
-function dropCell(file: number, rank: number) {
-  clickCell(file, rank)
+function playRequestedMove(move: Move) {
+  play(move)
+  selectedPieceId.value = null
+  fenInput.value = currentFen.value
 }
 
 function undo() {
@@ -201,7 +174,7 @@ window.addEventListener('keydown', handleShortcut)
         :show-coordinates="showCoordinates"
         :piece-theme="pieceTheme"
         @cell-click="clickCell"
-        @cell-drop="dropCell"
+        @move-request="playRequestedMove"
       />
       <aside v-if="showDebug" class="panel">
         <DebugPanel

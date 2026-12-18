@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { createPosition, getPieceAt } from '@chess-kernel/core'
 import type { GameState, Move } from '@chess-kernel/core'
 import { coordinate } from './chess/pieces'
 import { unicodeTheme } from './themes/unicode'
 import type { ChessPieceTheme } from './themes/types'
+import PromotionDialog from './PromotionDialog.vue'
 
 const props = defineProps<{
   state: GameState
@@ -20,6 +21,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'cell-click': [file: number, rank: number]
   'cell-drop': [file: number, rank: number]
+  'move-request': [move: Move]
 }>()
 
 const boardElement = ref<HTMLElement>()
@@ -30,6 +32,7 @@ const dragMoved = ref(false)
 const dragX = ref(0)
 const dragY = ref(0)
 const suppressClick = ref(false)
+const promotionMoves = ref<readonly Move[]>([])
 const cells = computed(() =>
   Array.from({ length: 8 }, (_, row) =>
     Array.from({ length: 8 }, (_, file) => createPosition(file, 7 - row))
@@ -41,6 +44,10 @@ const dragPiece = computed(() =>
     : undefined
 )
 const activeTheme = computed(() => props.pieceTheme ?? unicodeTheme)
+const promotionOwner = computed(() => {
+  const move = promotionMoves.value[0]
+  return move ? props.state.board.pieces.get(move.pieceId)?.owner ?? 'white' : 'white'
+})
 const pieceAt = (file: number, rank: number) =>
   getPieceAt(props.state.board, createPosition(file, rank))
 const isSelected = (file: number, rank: number) =>
@@ -110,7 +117,7 @@ function moveDrag(event: PointerEvent) {
 function finishDrag(event: PointerEvent) {
   if (!draggingPieceId.value) return
   const target = cellFromPointer(event)
-  if (dragMoved.value && target) emit('cell-drop', target.file, target.rank)
+  if (dragMoved.value && target) interactWithCell(target.file, target.rank)
   suppressClick.value = dragMoved.value
   draggingPieceId.value = null
   dragFile.value = null
@@ -130,8 +137,37 @@ function clickCell(file: number, rank: number) {
     suppressClick.value = false
     return
   }
+  interactWithCell(file, rank)
+}
+
+function interactWithCell(file: number, rank: number) {
+  const moves = props.legalMoves.filter((move) => move.to.coords[0] === file && move.to.coords[1] === rank)
+  if (moves.length > 1) {
+    promotionMoves.value = moves
+    return
+  }
+  if (moves.length === 1) {
+    emit('move-request', moves[0])
+    return
+  }
   emit('cell-click', file, rank)
 }
+
+function selectPromotion(move: Move) {
+  promotionMoves.value = []
+  emit('move-request', move)
+}
+
+function cancelPromotion() {
+  promotionMoves.value = []
+}
+
+function handlePromotionKey(event: KeyboardEvent) {
+  if (event.key === 'Escape' && promotionMoves.value.length) cancelPromotion()
+}
+
+onMounted(() => window.addEventListener('keydown', handlePromotionKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', handlePromotionKey))
 </script>
 
 <template>
@@ -180,6 +216,7 @@ function clickCell(file: number, rank: number) {
       :style="{ left: `${dragX}px`, top: `${dragY}px` }"
       >{{ activeTheme.pieces[`${dragPiece.owner}:${dragPiece.type}`] }}</span
     >
+    <PromotionDialog v-if="promotionMoves.length" :moves="promotionMoves" :theme="activeTheme" :owner="promotionOwner" @select="selectPromotion" @cancel="cancelPromotion" />
   </div>
 </template>
 
