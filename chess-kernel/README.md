@@ -44,8 +44,8 @@ const state = createGameState('game-1', board, ['white', 'black'], 'white');
 ## Сборка и тесты
 
 ```bash
-npm run build
-npm test
+pnpm --filter @chess-kernel/core build
+pnpm --filter @chess-kernel/core test
 ```
 
 ## Где правила
