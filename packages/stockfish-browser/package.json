@@ -1,0 +1,24 @@
+{
+  "name": "@chess/stockfish-browser",
+  "version": "0.1.0",
+  "description": "Browser-side UCI client for Stockfish WebAssembly workers",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --pretty false",
+    "typecheck": "tsc --noEmit --pretty false",
+    "test": "vitest run"
+  },
+  "keywords": ["chess", "stockfish", "uci", "wasm", "worker"],
+  "license": "MIT",
+  "devDependencies": {
+    "vitest": "^1.4.0"
+  }
+}
