@@ -10,6 +10,13 @@
 ## Next
 
 - [ ] `playground`: добавить smoke-тест рендера и regression-проверки основных сценариев.
+- [ ] `playground`: разделить `App.vue` на toolbar, game layout и отдельные UI-панели.
+- [ ] `playground`: вынести PGN orchestration из `useFideGame` в отдельный adapter/composable.
+- [ ] `playground`: предоставить UI через computed facade вместо прямого доступа к `FideGame`.
+- [ ] `vue-chess-board`: удалить неиспользуемые props/events и стабилизировать публичный контракт.
+- [ ] `vue-chess-board`: при необходимости вынести orchestration promotion dialog из доски.
+- [ ] `vue-chess-board`: оптимизировать повторные вычисления `pieceAt` при построении клеток.
+- [ ] `playground`: добавить lifecycle cleanup для глобальных keyboard listeners.
 - [ ] `network`: спроектировать сервер-авторитет, комнаты, WebSocket-протокол и reconnect.
 - [ ] `rules-fide`: закрыть расширенные тесты симметричных позиций, миттельшпиля и согласованности `generateMoves/resolveMove`.
 - [ ] `plugin`: подготовить безопасную динамическую загрузку rules plugins.

@@ -4,9 +4,9 @@ import { createPosition, getPieceAt } from '@chess-kernel/core'
 import type { GameState, Move } from '@chess-kernel/core'
 import { minimalTheme, unicodeTheme, VueChessBoard as ChessBoard } from '@chess/vue-chess-board'
 import DebugPanel from './components/DebugPanel.vue'
-import FenControls from './components/FenControls.vue'
 import GameStatus from './components/GameStatus.vue'
 import MoveHistory from './components/MoveHistory.vue'
+import NotationPanel from './components/NotationPanel.vue'
 import TestPositions from './components/TestPositions.vue'
 import { useFideGame } from './game/useFideGame'
 
@@ -182,17 +182,18 @@ window.addEventListener('keydown', handleShortcut)
           :selected-piece-id="selectedPieceId"
           :selected-moves="selectedMoves"
           :is-in-check="isInCheck"
-        /><MoveHistory :moves="state.moveHistory" /><FenControls
-          v-model="fenInput"
-          :current-fen="currentFen"
-          :error="fenError"
-          @load="loadPosition"
-          @current="useCurrentFen"
+        /><MoveHistory :moves="state.moveHistory" /><NotationPanel
+          :fen="fenInput"
+          :fen-error="fenError"
+          :pgn="pgnText"
+          :pgn-error="pgnError"
+          @update:fen="fenInput = $event"
+          @update:pgn="pgnText = $event"
+          @load-fen="loadPosition"
+          @use-current-fen="useCurrentFen"
+          @import-pgn="importPgn"
+          @export-pgn="exportPgn"
         />
-        <h3>PGN</h3>
-        <textarea v-model="pgnText" class="pgn-input" aria-label="PGN game" placeholder="Вставьте PGN основной линии" />
-        <div class="copy-actions"><button class="small-button" type="button" @click="importPgn">Загрузить PGN</button><button class="small-button" type="button" @click="exportPgn">Экспортировать</button></div>
-        <p v-if="pgnError" class="warning">{{ pgnError }}</p>
         <TestPositions @load="loadTestPosition" />
         <div class="copy-actions"><button class="small-button" type="button" @click="copyText(currentFen, 'FEN')">Копировать FEN</button><button class="small-button" type="button" @click="copyText(stateJson, 'JSON')">Копировать JSON</button></div>
         <p v-if="copyMessage" class="copy-message">{{ copyMessage }}</p>
@@ -273,7 +274,6 @@ h1 {
   background: #fffaf1;
 }
 .copy-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.pgn-input { width: 100%; min-height: 150px; padding: 9px; border: 1px solid #cdbda8; border-radius: 8px; color: #463525; background: #fff; font: 0.78rem ui-monospace, monospace; resize: vertical; }
 .copy-message { color: #39734a !important; font-weight: 700; }
 .panel h2 {
   margin-top: 0;

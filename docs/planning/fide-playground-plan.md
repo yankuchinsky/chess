@@ -73,6 +73,7 @@ apps/fide-playground/
       MoveHistory.vue
       GameStatus.vue
       DebugPanel.vue
+      NotationPanel.vue
     styles/
       app.css
 ```
