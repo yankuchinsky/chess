@@ -1,12 +1,23 @@
-import { createServer } from 'node:http'
+import Fastify from 'fastify'
+import websocket from '@fastify/websocket'
 
 const port = Number(process.env.PORT ?? 3000)
+const app = Fastify({ logger: true })
 
-const server = createServer((_request, response) => {
-  response.writeHead(200, { 'content-type': 'application/json' })
-  response.end(JSON.stringify({ service: 'chess-game-server', status: 'empty' }))
+await app.register(websocket)
+
+app.get('/health', async () => ({
+  service: 'chess-game-server',
+  status: 'empty'
+}))
+
+app.get('/ws', { websocket: true }, (_socket, _request) => {
+  // WebSocket protocol will be added with the first room vertical slice.
 })
 
-server.listen(port, () => {
-  console.log(`Chess game server listening on http://localhost:${port}`)
-})
+try {
+  await app.listen({ port, host: '0.0.0.0' })
+} catch (error) {
+  app.log.error(error)
+  process.exit(1)
+}

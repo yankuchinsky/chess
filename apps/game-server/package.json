@@ -10,7 +10,9 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@chess-kernel/rules-fide": "workspace:*"
+    "@chess-kernel/rules-fide": "workspace:*",
+    "@fastify/websocket": "^11.0.2",
+    "fastify": "^5.0.0"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
