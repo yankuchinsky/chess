@@ -21,6 +21,9 @@
   },
   "keywords": ["chess", "ruleset", "fide", "chess-kernel"],
   "license": "MIT",
+  "dependencies": {
+    "@chess-kernel/notation-fen": "workspace:*"
+  },
   "peerDependencies": {
     "@chess-kernel/core": "workspace:*"
   },

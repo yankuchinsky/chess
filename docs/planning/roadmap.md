@@ -29,7 +29,8 @@
 - Доска вынесена в `@chess/vue-chess-board`.
 - Есть drag-and-drop, темы фигур и promotion dialog.
 - `fide-playground` использует доску как внешний пакет.
-- PGN/FEN/debug-инструменты остаются в playground как host-функции.
+- PGN и FEN вынесены в отдельные notation-пакеты; playground только связывает
+  их с фасадом игры и предоставляет UI-контролы.
 
 ## M3 — PGN и инструменты анализа
 

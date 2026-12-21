@@ -24,6 +24,7 @@ import {
   removePieceFromBoard,
   transformPiece
 } from '@chess-kernel/core';
+import { formatFen, parseFen } from '@chess-kernel/notation-fen';
 
 export const PIECE_TYPES = {
   KING: 'king',
@@ -260,19 +261,23 @@ export class FideChessRuleSet implements RuleSet {
     const rights = [...(metadata?.castlingRights ?? [])].sort().join('') || '-';
     const enPassant = metadata?.enPassantTarget ? this.algebraic(metadata.enPassantTarget) : '-';
     const active = state.currentPlayer === state.players[0] ? 'w' : 'b';
-    return `${ranks.join('/')} ${active} ${rights} ${enPassant} ${metadata?.halfmoveClock ?? 0} ${metadata?.fullmoveNumber ?? 1}`;
+    return formatFen({
+      placement: ranks.join('/'),
+      activeColor: active,
+      castling: rights,
+      enPassant,
+      halfmoveClock: metadata?.halfmoveClock ?? 0,
+      fullmoveNumber: metadata?.fullmoveNumber ?? 1
+    });
   }
 
   fromFen(fen: string, gameId: EntityId, players: readonly [PlayerId, PlayerId], topology: Topology): GameState {
     if (topology.id !== this.requiredTopology) throw new Error('FIDE FEN requires an 8x8 topology');
-    const fields = fen.trim().split(/\s+/);
-    if (fields.length !== 6) throw new Error('FEN must contain six fields');
-    const [placement, active, castling, enPassant, halfmove, fullmove] = fields;
-    if (active !== 'w' && active !== 'b') throw new Error('FEN active color must be w or b');
+    const document = parseFen(fen);
+    const { placement, activeColor: active, castling, enPassant } = document;
     const placed: { piece: Piece; position: Position }[] = [];
     let pieceNumber = 0;
     const ranks = placement.split('/');
-    if (ranks.length !== 8) throw new Error('FEN placement must contain eight ranks');
     for (let row = 0; row < 8; row++) {
       let file = 0;
       for (const token of ranks[row]) {
@@ -292,8 +297,8 @@ export class FideChessRuleSet implements RuleSet {
     const state = createGameState(gameId, createBoard(topology, placed), players, active === 'w' ? players[0] : players[1], {
       castlingRights: castling === '-' ? new Set<CastlingRight>() : new Set([...castling].filter((right): right is CastlingRight => 'KQkq'.includes(right))),
       enPassantTarget,
-      halfmoveClock: this.parseNonNegativeInt(halfmove, 'halfmove clock'),
-      fullmoveNumber: Math.max(1, this.parseNonNegativeInt(fullmove, 'fullmove number')),
+      halfmoveClock: document.halfmoveClock,
+      fullmoveNumber: document.fullmoveNumber,
       positionHistory: []
     });
     return Object.freeze({ ...state, metadata: { ...state.metadata, positionHistory: [this.positionKey(state)] } });
@@ -565,11 +570,6 @@ export class FideChessRuleSet implements RuleSet {
   private positionFromAlgebraic(value: string): Position {
     if (!/^[a-h][1-8]$/.test(value)) throw new Error(`Invalid en passant square: ${value}`);
     return pos(value.charCodeAt(0) - 97, Number(value[1]) - 1);
-  }
-
-  private parseNonNegativeInt(value: string, field: string): number {
-    if (!/^\d+$/.test(value)) throw new Error(`Invalid FEN ${field}: ${value}`);
-    return Number(value);
   }
 
   private moveId(pieceId: EntityId, from: Position, to: Position): string {

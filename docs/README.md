@@ -19,7 +19,7 @@
 
 Документация публичных пакетов также находится рядом с их кодом: [core](../chess-kernel/README.md),
 [rules-fide](../packages/rules-fide/README.md), [notation-pgn](../packages/notation-pgn/README.md)
-и [vue-chess-board](../packages/vue-chess-board/README.md).
+и [notation-fen](../packages/notation-fen/README.md), [vue-chess-board](../packages/vue-chess-board/README.md).
 
 Архитектурные решения находятся в [decisions/](decisions/README.md).
 
@@ -99,3 +99,4 @@
 | [chess-kernel/src/README.md](../chess-kernel/src/README.md) | Карта исходников ядра |
 | [packages/vue-chess-board/README.md](../packages/vue-chess-board/README.md) | Контракт Vue-доски |
 | [packages/notation-pgn/README.md](../packages/notation-pgn/README.md) | Контракт PGN/SAN |
+| [packages/notation-fen/README.md](../packages/notation-fen/README.md) | Контракт FEN |

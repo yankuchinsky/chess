@@ -235,7 +235,17 @@ importers:
         specifier: ^1.4.0
         version: 1.6.1(@types/node@20.19.43)
 
+  packages/notation-fen:
+    devDependencies:
+      vitest:
+        specifier: ^1.4.0
+        version: 1.6.1(@types/node@20.19.43)
+
   packages/rules-fide:
+    dependencies:
+      '@chess-kernel/notation-fen':
+        specifier: workspace:*
+        version: link:../notation-fen
     devDependencies:
       '@chess-kernel/core':
         specifier: workspace:*
